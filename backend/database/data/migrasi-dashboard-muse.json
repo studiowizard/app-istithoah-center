@@ -1,0 +1,231 @@
+{
+  "_catatan": "Snapshot migrasi dashboard Muse 2026-12-20. Aksi Space butuh sesi login; data ini dari catatan terverifikasi sesi yang sama (3 member, 1 kelas demo, 12 pertemuan, 1 mitra, 7 akun demo). Field pribadi (nomor porsi/WhatsApp/email non-demo) dan secret tidak disertakan.",
+  "members": [
+    {
+      "member_number": "IC-2027-0001",
+      "name": "Rubino Sriadji, S.Psi., M.Si.",
+      "risk_level": "belum_dinilai",
+      "card_status": "belum",
+      "card_valid_until": "2028-12-31",
+      "status": "aktif"
+    },
+    {
+      "member_number": "IC-2027-0002",
+      "name": "Rasyid",
+      "risk_level": "belum_dinilai",
+      "card_status": "belum",
+      "status": "aktif"
+    },
+    {
+      "member_number": "IC-2027-0003",
+      "name": "Andi",
+      "risk_level": "belum_dinilai",
+      "card_status": "belum",
+      "status": "aktif"
+    }
+  ],
+  "rombongan": [],
+  "partners": [
+    {
+      "name": "RS Priscilla Medical Center (RS PMC)",
+      "tier": "rs",
+      "address": "Jalan Raya Maos–Sampang, Desa Karangtengah, Kecamatan Sampang, Kabupaten Cilacap, Jawa Tengah 53273",
+      "kecamatan": "Sampang",
+      "cooperation_status": "aktif"
+    }
+  ],
+  "classes": [
+    {
+      "name": "Kelas Umum Ke 1 (demo)",
+      "type": "intensif",
+      "status": "aktif",
+      "member_numbers": [
+        "IC-2027-0001",
+        "IC-2027-0002",
+        "IC-2027-0003"
+      ]
+    }
+  ],
+  "sessions": [
+    {
+      "class_name": "Kelas Umum Ke 1 (demo)",
+      "sequence": 1,
+      "pillar": "wal_aafiyah",
+      "title": "Mengenal istitha'ah kesehatan & peta kondisi diri",
+      "instructor": "Dokter + perawat",
+      "starts_at": "2027-01-17 08:00:00",
+      "location": "RS PMC",
+      "status": "terjadwal"
+    },
+    {
+      "class_name": "Kelas Umum Ke 1 (demo)",
+      "sequence": 2,
+      "pillar": "al_mabrur",
+      "title": "Niat, keikhlasan & gambaran besar ibadah haji",
+      "instructor": "Penyuluh haji",
+      "starts_at": "2027-01-31 08:00:00",
+      "location": "RS PMC",
+      "status": "terjadwal"
+    },
+    {
+      "class_name": "Kelas Umum Ke 1 (demo)",
+      "sequence": 3,
+      "pillar": "wal_aafiyah",
+      "title": "Penyakit kronis terkendali: hipertensi & diabetes",
+      "instructor": "Dokter + perawat",
+      "starts_at": "2027-02-14 08:00:00",
+      "location": "RS PMC",
+      "status": "terjadwal"
+    },
+    {
+      "class_name": "Kelas Umum Ke 1 (demo)",
+      "sequence": 4,
+      "pillar": "bilbarokah",
+      "title": "Peta keuangan masa tunggu & pelunasan Bipih",
+      "instructor": "Financial advisor",
+      "starts_at": "2027-02-28 08:00:00",
+      "location": "RS PMC",
+      "status": "terjadwal"
+    },
+    {
+      "class_name": "Kelas Umum Ke 1 (demo)",
+      "sequence": 5,
+      "pillar": "al_mabrur",
+      "title": "Rukun, wajib, sunnah & tata cara umrah-haji",
+      "instructor": "Penyuluh haji",
+      "starts_at": "2027-03-14 08:00:00",
+      "location": "RS PMC",
+      "status": "terjadwal"
+    },
+    {
+      "class_name": "Kelas Umum Ke 1 (demo)",
+      "sequence": 6,
+      "pillar": "fii_amanillah",
+      "title": "Dokumen, tata tertib embarkasi & keamanan perjalanan",
+      "instructor": "Administrator haji + tour leader",
+      "starts_at": "2027-03-28 08:00:00",
+      "location": "RS PMC",
+      "status": "terjadwal"
+    },
+    {
+      "class_name": "Kelas Umum Ke 1 (demo)",
+      "sequence": 7,
+      "pillar": "wal_aafiyah",
+      "title": "Kebugaran, senam gerak bugar & gizi jemaah",
+      "instructor": "Perawat + ahli gizi",
+      "starts_at": "2027-04-11 08:00:00",
+      "location": "RS PMC",
+      "status": "terjadwal"
+    },
+    {
+      "class_name": "Kelas Umum Ke 1 (demo)",
+      "sequence": 8,
+      "pillar": "al_mabrur",
+      "title": "Manasik bertahap: Arafah–Muzdalifah–Mina & rukhsah",
+      "instructor": "Penyuluh haji + dokter",
+      "starts_at": "2027-04-25 08:00:00",
+      "location": "RS PMC",
+      "status": "terjadwal"
+    },
+    {
+      "class_name": "Kelas Umum Ke 1 (demo)",
+      "sequence": 9,
+      "pillar": "bilbarokah",
+      "title": "Nafkah keluarga, dana darurat & waspada penipuan",
+      "instructor": "Financial advisor",
+      "starts_at": "2027-05-09 08:00:00",
+      "location": "RS PMC",
+      "status": "terjadwal"
+    },
+    {
+      "class_name": "Kelas Umum Ke 1 (demo)",
+      "sequence": 10,
+      "pillar": "wal_aafiyah",
+      "title": "Kesehatan mental, CKG, BPJS & jalur rujukan",
+      "instructor": "Dokter + analis kesehatan",
+      "starts_at": "2027-05-23 08:00:00",
+      "location": "RS PMC",
+      "status": "terjadwal"
+    },
+    {
+      "class_name": "Kelas Umum Ke 1 (demo)",
+      "sequence": 11,
+      "pillar": "fii_amanillah",
+      "title": "Mitigasi bencana, keselamatan lansia & barang bawaan",
+      "instructor": "Analis kebencanaan + tour leader",
+      "starts_at": "2027-06-06 08:00:00",
+      "location": "RS PMC",
+      "status": "terjadwal"
+    },
+    {
+      "class_name": "Kelas Umum Ke 1 (demo)",
+      "sequence": 12,
+      "pillar": "al_mabrur",
+      "title": "Praktik manasik terpadu, adab & penyerahan rapor",
+      "instructor": "Penyuluh haji + wali kelas",
+      "starts_at": "2027-06-20 08:00:00",
+      "location": "RS PMC",
+      "status": "terjadwal"
+    }
+  ],
+  "attendance": [],
+  "reports": [],
+  "queue": [],
+  "referrals": [],
+  "invoices": [],
+  "transactions": [],
+  "member_notes": [],
+  "settings": {
+    "tarif_ic_card_baru": 25000,
+    "tarif_ic_card_perpanjangan": 15000,
+    "tarif_registration_fee": 10000,
+    "tarif_referral_fee_persen": 1.5
+  },
+  "users": [
+    {
+      "name": "Demo Super Admin",
+      "email": "superadmin@istithoahcenter.my.id",
+      "role": "super_admin",
+      "is_demo": true
+    },
+    {
+      "name": "Demo Wali Kelas",
+      "email": "walikelas@istithoahcenter.my.id",
+      "role": "wali_kelas",
+      "is_demo": true
+    },
+    {
+      "name": "Demo Tenaga Kesehatan",
+      "email": "tenagakesehatan@istithoahcenter.my.id",
+      "role": "tenaga_kesehatan",
+      "is_demo": true
+    },
+    {
+      "name": "Demo Pimpinan",
+      "email": "pimpinan@istithoahcenter.my.id",
+      "role": "pimpinan",
+      "is_demo": true
+    },
+    {
+      "name": "Demo Member",
+      "email": "member@istithoahcenter.my.id",
+      "role": "member",
+      "is_demo": true,
+      "member_number": "IC-2027-0002"
+    },
+    {
+      "name": "Demo Mitra Fasyankes",
+      "email": "mitrafasyankes@istithoahcenter.my.id",
+      "role": "mitra_fasyankes",
+      "is_demo": true,
+      "partner_name": "RS Priscilla Medical Center (RS PMC)"
+    },
+    {
+      "name": "Demo Mitra Lintas Sektor",
+      "email": "mitralintassektor@istithoahcenter.my.id",
+      "role": "mitra_lintas_sektor",
+      "is_demo": true,
+      "institution": "Kankemenhaj Cilacap"
+    }
+  ]
+}
