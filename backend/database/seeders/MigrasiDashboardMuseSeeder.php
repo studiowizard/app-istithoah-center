@@ -147,6 +147,13 @@ class MigrasiDashboardMuseSeeder extends Seeder
                 ['value' => json_encode($value), 'created_at' => $now, 'updated_at' => $now]);
         }
 
+        // Bersihkan akun awal VPS yang username-nya tidak sama dengan Muse.
+        DB::table('users')->whereIn('email', [
+            'admin@istithoahcenter.my.id', 'koordinator@istithoahcenter.my.id',
+            'pengampu@istithoahcenter.my.id', 'keuangan@istithoahcenter.my.id',
+            'mitra@istithoahcenter.my.id', 'jamaah@istithoahcenter.my.id',
+        ])->delete();
+
         $demoPassword = env('MIGRATION_DEMO_PASSWORD');
         foreach ($data['users'] ?? [] as $u) {
             $existing = DB::table('users')->where('email', $u['email'])->first();
