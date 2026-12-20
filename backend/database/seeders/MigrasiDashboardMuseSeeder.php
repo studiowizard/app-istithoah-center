@@ -30,13 +30,18 @@ class MigrasiDashboardMuseSeeder extends Seeder
         $partnerId = DB::table('partners')->pluck('id', 'name');
 
         foreach ($data['members'] ?? [] as $m) {
-            $row = $m;
+            // Hanya kolom yang ada di tabel members; field CSV tanpa kolom
+            // (legacy_group, blood_type, emergency_contact, notes) tetap di JSON.
+            $row = array_intersect_key($m, array_flip([
+                'member_number', 'name', 'portion_number', 'whatsapp', 'email',
+                'kecamatan', 'kbihu', 'risk_level', 'estimated_departure_year',
+                'card_status', 'card_valid_until', 'status',
+            ]));
             $row['rombongan_id'] = isset($m['rombongan_name']) ? ($rombonganId[$m['rombongan_name']] ?? null) : null;
-            unset($row['rombongan_name'], $row['photo_base64']);
             DB::table('members')->updateOrInsert(['member_number' => $m['member_number']], $this->stamp($row, $now));
             if (!empty($m['photo_base64'])) {
                 $ext = $m['photo_ext'] ?? 'jpg';
-                $path = 'photos/' . $m['member_number'] . '.' . $ext;
+                $path = 'members/' . $m['member_number'] . '.' . $ext;
                 \Illuminate\Support\Facades\Storage::disk('public')->put($path, base64_decode($m['photo_base64']));
                 DB::table('members')->where('member_number', $m['member_number'])->update(['photo_path' => $path]);
             }
