@@ -1,6 +1,9 @@
 <?php
 
 use App\Modules\Auth\Http\Controllers\AuthController;
+use App\Modules\Auth\Http\Controllers\ProfileController;
+use App\Modules\Pengaturan\Http\Controllers\AdminUserController;
+use App\Modules\Pengaturan\Http\Controllers\SettingsController;
 use App\Modules\Keuangan\Http\Controllers\InvoiceController;
 use App\Modules\Kelas\Http\Controllers\AttendanceController;
 use App\Modules\Kelas\Http\Controllers\ClassController;
@@ -26,6 +29,18 @@ Route::prefix('v1')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/auth/me', [AuthController::class, 'me']);
+        Route::put('/profile', [ProfileController::class, 'update']);
+        Route::put('/profile/password', [ProfileController::class, 'password']);
+
+        // Hak Akses, Pengaturan, Jejak Audit, transaksi: khusus Super Admin.
+        Route::middleware('role:super_admin')->group(function () {
+            Route::apiResource('admin/users', AdminUserController::class)->except(['create', 'edit', 'show']);
+            Route::get('/admin/settings', [SettingsController::class, 'index']);
+            Route::put('/admin/settings', [SettingsController::class, 'update']);
+            Route::get('/admin/audit-logs', [SettingsController::class, 'auditLogs']);
+            Route::get('/transactions', [SettingsController::class, 'transactions']);
+            Route::post('/transactions', [SettingsController::class, 'storeTransaction']);
+        });
 
         // Member: Tenaga Kesehatan lihat saja; tulis Super Admin/Wali Kelas; hapus Super Admin.
         Route::middleware('role:super_admin,wali_kelas,tenaga_kesehatan')->group(function () {

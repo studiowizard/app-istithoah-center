@@ -2,6 +2,6 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// Dashboard web Istithoah Center (UI Blade + API v1 Sanctum).
+Route::get('/', fn () => view('dashboard'));
+Route::get('/dashboard/{any?}', fn () => view('dashboard'))->where('any', '.*');

@@ -58,7 +58,23 @@ GET|POST /invoices,  POST /invoices/{id}/pay-qris, GET /invoices/{id}/status
 GET    /dashboard/summary     (Pimpinan, Mitra Lintas Sektor, Super Admin)
 GET    /prayer-times?city=Cilacap | ?lat=&lng=
 GET    /portal/beranda|jadwal|rapor|kartu|tagihan   (Member, data sendiri)
+PUT    /profile, PUT /profile/password               (akun sendiri)
+GET|POST|PUT|DELETE /admin/users                     (Super Admin: Hak Akses)
+GET|PUT /admin/settings                              (Super Admin: Umum/SSO/Starsender/SMTP/Sumopod/tarif)
+GET    /admin/audit-logs?limit=&offset=              (Super Admin: Jejak Audit)
+GET|POST /transactions                               (Super Admin: keuangan)
 ```
+
+## Dashboard web
+
+UI Blade satu halaman di `/` (`resources/views/dashboard.blade.php` +
+`public/css/dashboard.css` + `public/js/dashboard.js`, tanpa build step),
+memakai API v1 dengan token Sanctum. Menu dan tombol tampil sesuai peran:
+Super Admin (semua + Hak Akses + Pengaturan), Wali Kelas, Tenaga Kesehatan
+(member lihat saja, rapor hanya WAL 'AAFIYAH), Pimpinan (ringkasan agregat +
+Profil), Member (portal), Mitra Fasyankes (antrean/rujukan), Mitra Lintas
+Sektor (laporan agregat). Widget Jadwal Sholat Kemenag di sidebar/beranda.
+Footer: © Cahaya Cita Foundation.
 
 Respons JSON: `{ "data": ... }` atau `{ "message": ..., "data": ... }`.
 Error validasi 422, belum login 401, tanpa hak akses 403.

@@ -11,4 +11,5 @@ class AuditLog extends Model
     protected $fillable = ['user_id', 'role', 'action', 'subject_type', 'subject_id', 'ip_address', 'created_at'];
     public $timestamps = false;
     protected $casts = ['created_at' => 'datetime'];
+    public function user() { return $this->belongsTo(User::class); }
 }
