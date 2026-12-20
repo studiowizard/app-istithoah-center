@@ -1,0 +1,14 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class AuditLog extends Model
+{
+    protected $table = 'audit_logs';
+    protected $guarded = ['id'];
+    protected $fillable = ['user_id', 'role', 'action', 'subject_type', 'subject_id', 'ip_address', 'created_at'];
+    public $timestamps = false;
+    protected $casts = ['created_at' => 'datetime'];
+}

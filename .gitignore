@@ -1,0 +1,30 @@
+# Umum
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+
+# Laravel backend
+backend/vendor/
+backend/node_modules/
+backend/public/hot
+backend/public/storage
+backend/storage/*.key
+backend/storage/framework/cache/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/storage/logs/*
+backend/bootstrap/cache/*
+backend/database/*.sqlite
+backend/.phpunit.result.cache
+backend/.phpunit.cache/
+
+# Flutter mobile
+mobile/.dart_tool/
+mobile/.flutter-plugins*
+mobile/.packages
+mobile/build/
+mobile/android/local.properties
+mobile/ios/Pods/
+mobile/*.iml

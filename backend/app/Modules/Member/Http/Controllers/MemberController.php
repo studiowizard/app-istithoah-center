@@ -1,0 +1,20 @@
+<?php
+
+namespace App\Modules\Member\Http\Controllers;
+
+use App\Http\Controllers\Api\CrudController;
+use App\Models\Member;
+
+class MemberController extends CrudController
+{
+    protected string $model = Member::class;
+    protected array $rules = ['name'=>'required|string|max:255','member_number'=>'nullable|string|unique:members,member_number','portion_number'=>'nullable|string','whatsapp'=>'nullable|string','email'=>'nullable|email','kecamatan'=>'nullable|string','kbihu'=>'nullable|string','risk_level'=>'nullable|in:rendah,sedang,tinggi,belum_dinilai','estimated_departure_year'=>'nullable|integer','rombongan_id'=>'nullable|exists:rombongan,id','card_status'=>'nullable|in:belum,sudah,perlu_cetak_ulang','status'=>'nullable|string'];
+    protected array $with = ['rombongan'];
+
+    public function store(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse
+    {
+        $data = $request->validate($this->rules);
+        $data['member_number'] ??= 'IC-'.now()->year.'-'.str_pad((string) (\App\Models\Member::count() + 1), 4, '0', STR_PAD_LEFT);
+        return response()->json(['data' => \App\Models\Member::create($data)], 201);
+    }
+}
