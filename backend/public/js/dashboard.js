@@ -58,7 +58,7 @@ const can = (...roles) => roles.includes(me.role);
 function renderLogin(msg='') {
   $('#app').innerHTML = `<div class="login-wrap"><div class="login-card">
     <div class="logo-badge">IC</div>
-    <h1>Istithoah Center</h1><p class="slogan">SALAM TANGAN MELESAT</p>
+    <h1>Istithoah Center</h1>
     <div class="login-tabs">
       <button id="tab-email" class="active">Email</button><button id="tab-wa">WhatsApp OTP</button>
     </div>
@@ -118,7 +118,7 @@ function shell() {
   <div class="mobile-head"><div class="logo-badge">IC</div><b>Istithoah Center</b></div>
   <div class="app">
     <aside class="sidebar">
-      <div class="brand"><div class="logo-badge">IC</div><div><b>Istithoah Center</b><span>SALAM TANGAN MELESAT</span></div></div>
+      <div class="brand"><div class="logo-badge">IC</div><div><b>Istithoah Center</b></div></div>
       <nav class="nav">${nav}</nav>
       <div id="sholat-side"></div>
       <div class="side-foot">
