@@ -30,12 +30,12 @@ const MENUS: Record<string, [string, LucideIcon, string][]> = {
   mitra_lintas_sektor: [['dashboard', FileText, 'Laporan Program'], ['profil', UserRound, 'Profil']],
 };
 
-const loginLabel = 'mt-4 mb-1.5 block text-sm font-semibold text-ic-text dark:text-[#edf3ef]';
-const loginInput = 'w-full rounded-xl border border-ic-border bg-white px-3 py-2 text-sm text-ic-text outline-none placeholder:text-ic-dim focus:border-emerald-600 dark:border-[#26362e] dark:bg-[#1c2a23] dark:text-[#edf3ef] dark:placeholder:text-[#9db0a5] dark:focus:border-[#2fae7d]';
-const loginPrimary = 'mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-ic-accent px-4 py-[11px] text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#0a3d29] dark:text-[#edf3ef]';
-const loginGhost = 'flex w-full items-center justify-center gap-2 rounded-full border border-ic-border bg-transparent px-4 py-2.5 text-sm font-semibold text-ic-text disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#26362e] dark:text-[#edf3ef]';
-const loginTitle = 'm-0 flex items-center gap-2 text-lg font-extrabold text-ic-text dark:text-[#edf3ef]';
-const loginSub = 'mt-1.5 text-sm leading-relaxed text-ic-dim dark:text-[#9db0a5]';
+const loginLabel = 'mb-1 block text-sm font-semibold text-ic-text dark:text-[#edf3ef]';
+const loginInput = 'min-h-9 w-full rounded-xl border border-ic-border bg-white px-3 py-2 text-sm text-ic-text outline-none placeholder:text-ic-dim focus:border-emerald-600 dark:border-[#26362e] dark:bg-[#1c2a23] dark:text-[#edf3ef] dark:placeholder:text-[#9db0a5] dark:focus:border-[#2fae7d]';
+const loginPrimary = 'mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-ic-accent px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#0a3d29] dark:text-[#edf3ef]';
+const loginGhost = 'flex w-full items-center justify-center gap-2 rounded-full border border-ic-border bg-white px-4 py-2 text-sm font-semibold text-ic-text disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#26362e] dark:bg-[#16211c] dark:text-[#edf3ef]';
+const loginTitle = 'm-0 mb-2 flex items-center gap-2 text-lg font-extrabold text-ic-text dark:text-[#edf3ef]';
+const loginSub = 'mb-3 text-sm leading-relaxed text-ic-dim dark:text-[#9db0a5]';
 
 function Login({ onLogin }: { onLogin: (token: string) => void }) {
   const [mode, setMode] = useState<'email' | 'wa'>('email');
@@ -67,7 +67,7 @@ function Login({ onLogin }: { onLogin: (token: string) => void }) {
     catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
   };
   const brand = (
-    <div className="mb-5 flex items-center gap-3">
+    <div className="mb-3 flex items-center gap-3">
       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-ic-accent-strong" aria-hidden="true">
         <Moon size={22} fill="#f0cd6b" color="#f0cd6b" />
       </span>
@@ -84,7 +84,7 @@ function Login({ onLogin }: { onLogin: (token: string) => void }) {
         {mode === 'email' ? (<>
           <h1 className={loginTitle}><Lock size={20} />Masuk Dashboard</h1>
           <p className={loginSub}>Menu dan data mengikuti peran akun Anda.</p>
-          {msg && <div className="error-box">{msg}</div>}
+          {msg && <div className="mt-4 rounded-2xl bg-ic-surface-alt px-4 py-3 text-sm font-semibold">{msg}</div>}
           <form onSubmit={async e => {
             e.preventDefault(); if (busy || !email || !password) return;
             setBusy(true); setMsg('');
@@ -93,11 +93,11 @@ function Login({ onLogin }: { onLogin: (token: string) => void }) {
           }}>
             <label className={loginLabel} htmlFor="login-email">Email</label>
             <input id="login-email" className={loginInput} type="email" required autoComplete="username" placeholder="nama@email.com" value={email} onChange={e => setEmail(e.target.value)} />
-            <label className={loginLabel} htmlFor="login-password">Password</label>
+            <label className={`${loginLabel} mt-4`} htmlFor="login-password">Password</label>
             <input id="login-password" className={loginInput} type="password" required autoComplete="current-password" placeholder="Password akun Anda" value={password} onChange={e => setPassword(e.target.value)} />
             <button className={loginPrimary} disabled={busy || !email || !password}>{busy ? 'Memeriksa…' : 'Login dengan Email'}</button>
           </form>
-          <div className="my-5 flex items-center gap-3 text-xs font-semibold text-ic-dim dark:text-[#9db0a5]">
+          <div className="my-3 flex items-center gap-3 text-xs font-semibold text-ic-dim dark:text-[#9db0a5]">
             <span className="h-px flex-1 bg-ic-border dark:bg-[#26362e]" />atau<span className="h-px flex-1 bg-ic-border dark:bg-[#26362e]" />
           </div>
           <button type="button" className={loginGhost} disabled={!googleValid || busy} onClick={google}>
@@ -109,7 +109,7 @@ function Login({ onLogin }: { onLogin: (token: string) => void }) {
         </>) : (<>
           <h1 className={loginTitle}><MessageCircle size={20} />Login dengan WhatsApp</h1>
           <p className={loginSub}>Masukkan nomor WhatsApp yang terdaftar sebagai akun pengguna. Kode OTP 6 digit dikirim lewat WhatsApp dan berlaku 5 menit.</p>
-          {msg && <div className="error-box">{msg}</div>}
+          {msg && <div className="mt-4 rounded-2xl bg-ic-surface-alt px-4 py-3 text-sm font-semibold">{msg}</div>}
           <form onSubmit={async e => {
             e.preventDefault(); if (busy) return;
             if (!otpSent) { await sendOtp(); return; }
@@ -119,14 +119,16 @@ function Login({ onLogin }: { onLogin: (token: string) => void }) {
           }}>
             <label className={loginLabel} htmlFor="login-wa">Nomor WhatsApp</label>
             <input id="login-wa" className={loginInput} inputMode="tel" autoComplete="tel" placeholder="08…" required value={whatsapp} onChange={e => setWhatsapp(e.target.value)} />
-            <label className={loginLabel} htmlFor="login-otp">Kode OTP</label>
+            {otpSent && (<>
+            <label className={`${loginLabel} mt-4`} htmlFor="login-otp">Kode OTP</label>
             <input id="login-otp" className={loginInput} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6 digit dari pesan WhatsApp" value={code} onChange={e => setCode(e.target.value)} />
-            <button className={loginPrimary} disabled={busy || !whatsapp || (otpSent && !code)}>
-              {busy ? 'Memeriksa…' : otpSent ? 'Masuk dengan Kode OTP' : 'Kirim Kode OTP ke WhatsApp'}
+            </>)}
+            <button className={loginPrimary} disabled={busy || whatsapp.replace(/\D/g, '').length < 9 || (otpSent && code.length !== 6)}>
+              {busy ? (otpSent ? 'Memeriksa kode…' : 'Mengirim kode…') : otpSent ? 'Masuk dengan Kode OTP' : 'Kirim Kode OTP ke WhatsApp'}
             </button>
           </form>
           {otpSent && <button type="button" className={`${loginGhost} mt-2`} disabled={busy || !whatsapp} onClick={sendOtp}>Kirim Ulang Kode OTP</button>}
-          <button type="button" className="mx-auto mt-4 block p-1 text-sm font-semibold text-ic-accent dark:text-[#2fae7d]" onClick={() => { setMode('email'); setMsg(''); }}>Kembali ke login email</button>
+          <button type="button" className="mt-4 block w-full text-center text-sm font-semibold text-ic-accent dark:text-[#2fae7d]" onClick={() => { setMode('email'); setMsg(''); }}>Kembali ke login email</button>
         </>)}
       </div>
     </div>
