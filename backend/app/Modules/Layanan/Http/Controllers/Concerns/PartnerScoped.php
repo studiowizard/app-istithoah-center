@@ -16,8 +16,10 @@ use Illuminate\Http\Request;
  */
 trait PartnerScoped
 {
-    /** Field yang boleh diubah mitra selain status. */
-    protected array $partnerUpdateFields = [];
+    // Controller boleh mendefinisikan protected array $partnerUpdateFields
+    // untuk field yang boleh diubah mitra selain status (mis. rujukan:
+    // result, pic). Properti itu sengaja tidak dideklarasikan di trait
+    // agar tidak konflik dengan definisi di controller.
 
     private function isPartnerUser(Request $request): bool
     {
@@ -63,7 +65,7 @@ trait PartnerScoped
             return null;
         }
 
-        $fields = array_merge(['status'], $this->partnerUpdateFields);
+        $fields = array_merge(['status'], $this->partnerUpdateFields ?? []);
 
         return collect($this->rules)
             ->only($fields)
