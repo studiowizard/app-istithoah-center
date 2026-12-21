@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Istithoah Center — Dashboard</title>
-<link rel="stylesheet" href="/css/dashboard.css?v=1">
+<link rel="stylesheet" href="/css/dashboard.css?v=2">
 </head>
 <body>
 <div id="app"><p class="empty">Memuat…</p></div>
@@ -14,6 +14,6 @@ window.IC_CONFIG = {
   appUrl: @json(config('app.url')),
 };
 </script>
-<script src="/js/dashboard.js?v=1"></script>
+<script src="/js/dashboard.js?v=2"></script>
 </body>
 </html>

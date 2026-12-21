@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { Moon } from 'lucide-react';
 import { api, rows, Row } from '../lib/api';
 
 export const Badge = ({ children, cls = '' }: any) => <span className={`badge ${cls}`}>{children}</span>;
@@ -18,7 +19,7 @@ export function Sholat({ strip = false }: { strip?: boolean }) {
   const now = new Date(), hm = now.getHours() * 60 + now.getMinutes();
   const next = names.find(([k]) => { const [h, m] = String(d.times[k] || '99:99').split(':').map(Number); return h * 60 + m > hm; });
   return (
-    <div className="sholat"><h4>Jadwal Sholat</h4>
+    <div className="sholat"><h4><Moon size={16} />Jadwal Sholat</h4>
       <div className="kota">{d.city} · {d.times.tanggal || d.date}</div>
       <div className={strip ? 'sholat-strip' : 'sholat-grid'}>
         {names.map(([k, l]) => <div key={k} className={next?.[0] === k ? 'next' : ''}><span>{l}</span><b>{d.times[k] || '—'}</b></div>)}

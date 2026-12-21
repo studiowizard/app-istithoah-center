@@ -30,13 +30,15 @@ class MigrasiDashboardMuseSeeder extends Seeder
         $partnerId = DB::table('partners')->pluck('id', 'name');
 
         foreach ($data['members'] ?? [] as $m) {
-            // Hanya kolom yang ada di tabel members; field CSV tanpa kolom
-            // (legacy_group, blood_type, emergency_contact, notes) tetap di JSON.
+            // Field CSV/JSON dipetakan ke kolom members; nama lama
+            // legacy_group menjadi old_group (Kelompok Lama).
             $row = array_intersect_key($m, array_flip([
                 'member_number', 'name', 'portion_number', 'whatsapp', 'email',
                 'kecamatan', 'kbihu', 'risk_level', 'estimated_departure_year',
                 'card_status', 'card_valid_until', 'status',
+                'blood_type', 'emergency_contact', 'notes',
             ]));
+            $row['old_group'] = $m['old_group'] ?? $m['legacy_group'] ?? null;
             $row['rombongan_id'] = isset($m['rombongan_name']) ? ($rombonganId[$m['rombongan_name']] ?? null) : null;
             DB::table('members')->updateOrInsert(['member_number' => $m['member_number']], $this->stamp($row, $now));
             if (!empty($m['photo_base64'])) {

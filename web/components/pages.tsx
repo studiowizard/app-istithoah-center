@@ -48,7 +48,7 @@ export function Dashboard({ me }: { me: Row }) {
     return (<div>
       <Head title={me.role === 'mitra_lintas_sektor' ? 'Laporan Program Istithoah Center' : 'Dashboard'}
         sub={me.role === 'pimpinan' ? 'Ringkasan agregat Istithoah Center untuk Pimpinan, tanpa detail member.' : 'Ringkasan agregat Istithoah Center'} />
-      <Sholat strip />
+      {me.role !== 'super_admin' && <Sholat strip />}
       <Stats items={[[x.members, 'Member'], [x.rombongan, 'Rombongan'], [x.belum_berombongan, 'Belum Berombongan'], [x.rujukan_belum_selesai, 'Rujukan Belum Selesai'],
         ...(can('super_admin', 'pimpinan') ? [[rp(x.tagihan?.lunas), 'Tagihan Lunas'], [rp(x.tagihan?.belum_dibayar), 'Tagihan Belum Dibayar']] as [any, string][] : [])]} />
       <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', marginTop: '1rem' }}>
@@ -91,6 +91,9 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
         { name: 'rombongan_id', label: 'Rombongan', type: 'select' },
         { name: 'card_status', label: 'Status kartu', type: 'select', options: selOpts(CARD) },
         { name: 'status', label: 'Status member', type: 'select', options: selOpts({ aktif: 'Aktif', nonaktif: 'Nonaktif' }) },
+        { name: 'old_group', label: 'Kelompok Lama' }, { name: 'blood_type', label: 'Golongan Darah' },
+        { name: 'emergency_contact', label: 'Kontak Darurat' },
+        { name: 'notes', label: 'Catatan', type: 'textarea' },
       ]}
       detail={m => (<div><IcCard m={m} />
         <table style={{ marginTop: '1rem' }}><tbody>
@@ -100,6 +103,10 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
           <tr><td>Risiko</td><td>{RISK[m.risk_level] || m.risk_level}</td></tr>
           <tr><td>Estimasi berangkat</td><td>{m.estimated_departure_year || '—'}</td></tr>
           <tr><td>Status kartu</td><td>{CARD[m.card_status] || m.card_status}</td></tr>
+          <tr><td>Kelompok Lama</td><td>{m.old_group || '—'}</td></tr>
+          <tr><td>Golongan Darah</td><td>{m.blood_type || '—'}</td></tr>
+          <tr><td>Kontak Darurat</td><td>{m.emergency_contact || '—'}</td></tr>
+          <tr><td>Catatan</td><td>{m.notes || '—'}</td></tr>
         </tbody></table>
         <p><button className="btn" onClick={() => window.print()}>Cetak Kartu</button></p></div>)} />,
     rombongan: <CrudPage title="Rombongan" sub="Kelompok belajar dengan wali kelas" endpoint="/rombongan"

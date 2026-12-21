@@ -43,7 +43,7 @@ POST   /auth/otp/request      {whatsapp}          (Starsender)
 POST   /auth/otp/verify       {whatsapp,code}
 POST   /auth/google           {id_token}          (bila GOOGLE_CLIENT_ID diisi)
 
-GET    /members               (Super Admin, Wali Kelas, Tenaga Kesehatan lihat)
+GET    /members               (Super Admin, Wali Kelas, Tenaga Kesehatan lihat; termasuk old_group, blood_type, emergency_contact, notes)
 POST   /members               (Super Admin, Wali Kelas)
 GET|PUT|DELETE /members/{id}  (hapus: Super Admin)
 GET|POST /rombongan, GET|PUT|DELETE /rombongan/{id}
@@ -52,8 +52,8 @@ GET|POST /sessions,  PUT|DELETE /sessions/{id}
 POST   /attendance/qr         {session_id, member_number}
 GET|POST /report-cards, PUT /report-cards/{id}
 GET|POST /partners,  PUT|DELETE /partners/{id}
-GET|POST /queue,     PUT /queue/{id}
-GET|POST /referrals, PUT /referrals/{id}
+GET|POST /queue,     PUT /queue/{id}       (Mitra Fasyankes: hanya partner_id akunnya, ubah status)
+GET|POST /referrals, PUT /referrals/{id}   (Mitra Fasyankes: hanya partner_id akunnya, ubah status/hasil/PIC)
 GET|POST /invoices,  POST /invoices/{id}/pay-qris, GET /invoices/{id}/status
 GET    /dashboard/summary     (Pimpinan, Mitra Lintas Sektor, Super Admin)
 GET    /prayer-times?city=Cilacap | ?lat=&lng=
@@ -66,6 +66,10 @@ GET|POST /transactions                               (Super Admin: keuangan)
 ```
 
 ## Dashboard web
+
+Frontend `web/`: React + TypeScript + Tailwind CSS + Lucide icons +
+Plus Jakarta Sans (Next.js), sama seperti dashboard Muse. Widget Jadwal
+Sholat tidak tampil khusus peran Super Admin; peran lain tetap.
 
 UI Blade satu halaman di `/` (`resources/views/dashboard.blade.php` +
 `public/css/dashboard.css` + `public/js/dashboard.js`, tanpa build step),

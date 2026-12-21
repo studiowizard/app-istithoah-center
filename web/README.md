@@ -1,6 +1,8 @@
 # Dashboard Web Istithoah Center (Next.js)
 
-Frontend React/Next.js meniru dashboard Muse, memakai backend Laravel API
+Frontend memakai bahasa dan stack yang sama dengan dashboard Muse: React +
+TypeScript + Tailwind CSS + Lucide icons + Plus Jakarta Sans (Next.js),
+meniru UI/UX dan menu per peran dashboard Muse, memakai backend Laravel API
 (`NEXT_PUBLIC_API_URL`, default https://app.istithoahcenter.my.id/api/v1).
 
 ## Jalankan lokal
