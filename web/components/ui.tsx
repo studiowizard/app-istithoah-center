@@ -34,7 +34,7 @@ export type CrudCfg = {
   title: string; sub?: string; endpoint: string; columns: Column[]; fields: Field[];
   canCreate?: boolean; canEdit?: boolean; canDelete?: boolean; extra?: React.ReactNode;
   options?: () => Promise<Record<string, { value: any; label: string }[]>>;
-  detail?: (i: Row) => React.ReactNode;
+  detail?: (i: Row) => React.ReactNode; toolbar?: React.ReactNode;
   filters?: { name: string; label: string; options: { value: string; label: string }[] }[];
 };
 export function CrudPage(cfg: CrudCfg) {
@@ -71,10 +71,10 @@ export function CrudPage(cfg: CrudCfg) {
   return (
     <div>
       <Head title={cfg.title} sub={cfg.sub}>
-        <input type="search" placeholder="Cari…" value={q} onChange={e => setQ(e.target.value)} style={{ width: 220 }} />
+        <input type="search" className="search-pill" placeholder="Cari…" value={q} onChange={e => setQ(e.target.value)} />{cfg.toolbar}
         {(cfg.filters || []).map(f => (
           <select key={f.name} aria-label={f.label} value={flt[f.name] || ''}
-            onChange={e => setFlt({ ...flt, [f.name]: e.target.value })} style={{ width: 220 }}>
+            onChange={e => setFlt({ ...flt, [f.name]: e.target.value })} className="search-pill">
             <option value="">{f.label}: Semua</option>
             {f.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>))}

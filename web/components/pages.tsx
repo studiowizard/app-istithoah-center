@@ -14,14 +14,27 @@ const jadwalList = (sessions: Row[]) => (
       .map(s => <p key={s.id}><b>{s.title}</b> · {tglJam(s.starts_at)} · {s.location || ''}</p>)}
     {!sessions.length && <p className="empty">Belum ada jadwal.</p>}</div>
 );
+export const photoUrl = (m: Row) => m.photo_path ? (String(m.photo_path).startsWith('http') ? m.photo_path : 'https://app.istithoahcenter.my.id/storage/' + m.photo_path) : '';
 export const IcCard = ({ m }: { m: Row }) => (
-  <div className="ic-card"><div><small>ISTITHOAH CENTER · SALAM TANGAN MELESAT</small>
-    <div className="num">{m.member_number}</div></div>
+  <div className="ic-card"><div className="flex items-start justify-between gap-3">
+    <div><small>ISTITHOAH CENTER · SALAM TANGAN MELESAT</small>
+      <div className="num">{m.member_number}</div></div>
+    {photoUrl(m) ? <img src={photoUrl(m)} alt={m.name} className="h-20 w-16 rounded-xl object-cover ring-2 ring-ic-gold-light" />
+      : <div className="grid h-20 w-16 place-items-center rounded-xl bg-white/15 text-xs">Foto</div>}</div>
     <div><div className="nm">{m.name}</div>
       <small>{m.rombongan?.name || m.rombongan || 'Belum berombongan'} · Berlaku s.d. {tgl(m.card_valid_until)}</small>
-      <div><small>Paket Layanan</small><div><b>{PACKAGE_LABEL[m.service_package] || 'Belum dipilih'}</b></div></div></div></div>
+      <div><small>Paket Layanan</small><div><b>{PACKAGE_LABEL[m.service_package] || 'Belum dipilih'}</b></div></div>
+      <small>© Cahaya Cita Foundation.</small></div></div>
 );
-
+export const IcCardBack = ({ m, waSekretariat = '' }: { m: Row; waSekretariat?: string }) => (
+  <div className="ic-card-back"><div><b className="tracking-wide">ISTITHOAH CENTER</b>
+    <div className="text-xs font-semibold tracking-widest text-ic-gold">CILACAP · KARTU PESERTA</div>
+    <p className="mt-3 text-sm">Empat Pilar Pembinaan: Kesehatan Fisik &amp; Mental · Finansial · Keamanan &amp; Perjalanan · Ruhani &amp; Manasik</p>
+    <p className="text-sm">Paket layanan: <b>{PACKAGE_LABEL[m.service_package] || 'Belum dipilih'}</b></p>
+    {(m.whatsapp || m.kontak_pemilik) && <p className="text-sm">Kontak Pemilik: {m.whatsapp || m.kontak_pemilik}</p>}
+    {waSekretariat && <p className="text-sm">WA Sekretariat: {waSekretariat}</p>}</div>
+    <small className="text-ic-dim">Kartu pembinaan Istithoah Center. Penetapan istitha&apos;ah kesehatan haji merupakan kewenangan pemerintah.<br />© Cahaya Cita Foundation.</small></div>
+);
 export function PembuatIcCard() {
   const [members, setMembers] = useState<Row[]>([]);
   const [f, setF] = useState<Row>({});
@@ -98,14 +111,7 @@ export function PembuatIcCard() {
             <div><small>Paket layanan: {PACKAGE_LABEL[f.service_package] || 'Belum dipilih'}</small></div>
             <small>© Cahaya Cita Foundation.</small></div></div>
         <h3>Sisi Belakang</h3>
-        <div className="card">
-          <b>ISTITHOAH CENTER</b><div><small>CILACAP · KARTU PESERTA</small></div>
-          <p>Empat Pilar Pembinaan: Kesehatan Fisik &amp; Mental · Finansial · Keamanan &amp; Perjalanan · Ruhani &amp; Manasik</p>
-          <p>Paket layanan: {PACKAGE_LABEL[f.service_package] || 'Belum dipilih'}</p>
-          {f.kontak_pemilik && <p>Kontak Pemilik: {f.kontak_pemilik}</p>}
-          {f.wa_sekretariat && <p>WA Sekretariat: {f.wa_sekretariat}</p>}
-          <p className="empty">Kartu pembinaan Istithoah Center. Penetapan istitha&apos;ah kesehatan haji merupakan kewenangan pemerintah.</p>
-        </div>
+        <IcCardBack m={{ service_package: f.service_package, kontak_pemilik: f.kontak_pemilik }} waSekretariat={f.wa_sekretariat} />
       </div>
     </div></div>);
 }
@@ -177,12 +183,40 @@ export function Dashboard({ me }: { me: Row }) {
       [s.refs.filter((r: Row) => !['selesai', 'batal'].includes(r.status)).length, 'Rujukan Belum Selesai']]} /></div>);
 }
 
+
+function MemberTools({ me }: { me: Row }) {
+  const ekspor = async () => {
+    const list = rows(await api('/members'));
+    const head = ['Nomor Peserta','Nama','Nomor Porsi','WhatsApp','Kecamatan','KBIHU','Risiko','Estimasi Berangkat','Rombongan','Paket Layanan','Status Kartu','Kelompok Lama','Golongan Darah','Kontak Darurat','Catatan'];
+    const esc = (v: any) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const csv = [head.join(','), ...list.map(m => [m.member_number,m.name,m.portion_number,m.whatsapp,m.kecamatan,m.kbihu,m.risk_level,m.estimated_departure_year,m.rombongan?.name || '',PACKAGE_LABEL[m.service_package] || '',m.card_status,m.old_group,m.blood_type,m.emergency_contact,m.notes].map(esc).join(','))].join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = 'data-member-istithoah-center.csv'; a.click(); URL.revokeObjectURL(a.href);
+  };
+  const impor = async (file: File) => {
+    const lines = (await file.text()).split(/\r?\n/).filter(Boolean);
+    let ok = 0, gagal = 0;
+    for (const line of lines.slice(1)) {
+      const c = line.split(',').map(x => x.replace(/^"|"$/g, '').trim());
+      if (!c[1]) continue;
+      try { await api('/members', { method: 'POST', body: { name: c[1], portion_number: c[2] || null, whatsapp: c[3] || null, kecamatan: c[4] || null, kbihu: c[5] || null } }); ok++; }
+      catch { gagal++; }
+    }
+    alert(`Impor selesai: ${ok} member masuk, ${gagal} gagal/duplikat. Muat ulang halaman.`);
+  };
+  return (<>
+    {['super_admin','wali_kelas'].includes(me.role) && <button className="btn" onClick={ekspor}>Ekspor CSV</button>}
+    {me.role === 'super_admin' && <label className="btn" style={{ margin: 0 }}>Impor CSV
+      <input type="file" accept=".csv" hidden onChange={e => e.target.files?.[0] && impor(e.target.files[0])} /></label>}
+  </>);
+}
+
 export function crudPages(me: Row): Record<string, React.ReactNode> {
   const can = (...r: string[]) => r.includes(me.role);
   return {
     member: <CrudPage title="Member" sub="Calon jemaah peserta pembinaan" endpoint="/members"
       canCreate={can('super_admin', 'wali_kelas')} canEdit={can('super_admin', 'wali_kelas')} canDelete={can('super_admin')}
-      options={optRombongan}
+      options={optRombongan} toolbar={<MemberTools me={me} />}
       filters={[{ name: 'service_package', label: 'Paket Layanan', options: selOpts(PACKAGE_LABEL) }]}
       columns={[
         { label: 'No. Peserta', render: m => <b>{m.member_number}</b> }, { label: 'Nama', name: 'name' },
@@ -220,7 +254,18 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
           <tr><td>Kontak Darurat</td><td>{m.emergency_contact || '—'}</td></tr>
           <tr><td>Catatan</td><td>{m.notes || '—'}</td></tr>
         </tbody></table>
-        <p><button className="btn" onClick={() => window.print()}>Cetak Kartu</button></p></div>)} />,
+        <p style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          {can('super_admin','wali_kelas') && <label className="btn" style={{ margin: 0 }}>Unggah Foto
+            <input type="file" accept="image/*" hidden onChange={async e => {
+              const file = e.target.files?.[0]; if (!file) return;
+              const fd = new FormData(); fd.append('photo', file);
+              const token = localStorage.getItem('ic_token') || '';
+              const r = await fetch('https://app.istithoahcenter.my.id/api/v1/members/' + m.id + '/photo',
+                { method: 'POST', headers: { Accept: 'application/json', Authorization: 'Bearer ' + token }, body: fd });
+              alert(r.ok ? 'Foto tersimpan. Kartu tercetak ditandai Perlu Cetak Ulang.' : 'Foto gagal diunggah.');
+            }} /></label>}
+          <button className="btn" onClick={() => window.print()}>Cetak Kartu</button></p>
+        <IcCardBack m={m} /></div>)} />,
     rombongan: <CrudPage title="Rombongan" sub="Kelompok belajar dengan wali kelas" endpoint="/rombongan"
       canCreate canEdit canDelete={can('super_admin')}
       filters={[{ name: 'service_package', label: 'Paket Layanan', options: selOpts(PACKAGE_LABEL) }]}
@@ -653,7 +698,11 @@ export function Beranda() {
     <Sholat strip />
     <Stats items={[[CARD[m.card_status] || m.card_status, 'Status IC Card'],
       [m.estimated_departure_year || '—', 'Estimasi Berangkat'], [d.data.tagihan_belum_lunas, 'Tagihan Belum Lunas']]} />
-    {jadwalList(d.data.jadwal_terdekat || [])}</div>);
+    {jadwalList(d.data.jadwal_terdekat || [])}
+    <div className="card"><h3>Layanan Saya</h3>
+      <p>Paket Layanan: <b>{PACKAGE_LABEL[m.service_package] || 'Belum dipilih'}</b></p>
+      <p className="empty">Antrean dan rujukan Anda tampil di sini setelah petugas mencatatnya.</p></div>
+    <TagihanMember embedded /></div>);
 }
 export function JadwalMember() {
   const { d, err } = useData('/portal/jadwal');
@@ -679,15 +728,18 @@ export function KartuSaya() {
   if (err) return <div className="error-box">{err}</div>;
   if (!d) return <p className="empty">Memuat…</p>;
   const k = d.data;
-  return (<div><Head title="Kartu Saya" /><IcCard m={k} />
+  return (<div><Head title="Kartu Saya" />
+    <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))', gap: '1rem', alignItems: 'start' }}>
+      <div><h3>Sisi Depan</h3><IcCard m={k} /></div>
+      <div><h3>Sisi Belakang</h3><IcCardBack m={k} /></div></div>
     <p>Status: <Badge>{CARD[k.card_status] || k.card_status}</Badge></p>
     <p><button className="btn" onClick={() => window.print()}>Cetak Kartu</button></p></div>);
 }
-export function TagihanMember() {
+export function TagihanMember({ embedded = false }: { embedded?: boolean }) {
   const { d, err } = useData('/portal/tagihan');
   if (err) return <div className="error-box">{err}</div>;
   const list = d ? rows(d) : [];
-  return (<div><Head title="Tagihan Saya" />
+  return (<div>{embedded ? <h3>Tagihan Saya</h3> : <Head title="Tagihan Saya" />}
     <div className="card"><div className="table-wrap">{list.length ? (
       <table><thead><tr><th>Invoice</th><th>Total</th><th>Jatuh Tempo</th><th>Status</th><th /></tr></thead>
         <tbody>{list.map(i => <tr key={i.id}><td><b>{i.invoice_number}</b></td><td>{rp(i.total)}</td>
@@ -699,4 +751,27 @@ export function TagihanMember() {
             } catch (e: any) { alert(e.message); }
           }}>Bayar via QRIS</button>}</td></tr>)}</tbody></table>
     ) : <p className="empty">Belum ada tagihan.</p>}</div></div></div>);
+}
+
+export function ProfilMitra() {
+  const { d, err } = useData('/mitra/profil');
+  const [msg, setMsg] = useState('');
+  if (err) return <div className="error-box">{err}</div>;
+  if (!d) return <p className="empty">Memuat…</p>;
+  const p = d.data;
+  return (<div><Head title="Profil Mitra" sub={TIER[p.tier] || p.tier} />
+    <Sholat strip />
+    <div className="card"><h3>{p.name}</h3>
+      <p>{p.address || ''}{p.kecamatan ? ' · ' + p.kecamatan : ''}</p>
+      <form onSubmit={async e => {
+        e.preventDefault(); const f = new FormData(e.currentTarget);
+        try { await api('/mitra/profil', { method: 'PUT', body: { pic: f.get('pic'), phone: f.get('phone'), service_hours: f.get('service_hours'), services: f.get('services') } });
+          setMsg('Profil mitra tersimpan.'); } catch (er: any) { setMsg(er.message); }
+      }}><div className="form-grid">
+        <div><label>PIC</label><input name="pic" defaultValue={p.pic || ''} /></div>
+        <div><label>Telepon/WhatsApp</label><input name="phone" defaultValue={p.phone || ''} /></div>
+        <div><label>Jam layanan</label><input name="service_hours" defaultValue={p.service_hours || ''} /></div>
+        <div><label>Layanan/poli</label><input name="services" defaultValue={p.services || ''} /></div></div>
+        <p><button className="btn primary">Simpan Profil Mitra</button></p>
+        {msg && <div className="ok-box">{msg}</div>}</form></div></div>);
 }

@@ -17,4 +17,16 @@ class MemberController extends CrudController
         $data['member_number'] ??= 'IC-'.now()->year.'-'.str_pad((string) (\App\Models\Member::count() + 1), 4, '0', STR_PAD_LEFT);
         return response()->json(['data' => \App\Models\Member::create($data)], 201);
     }
+
+    /** Unggah foto peserta (dipakai IC Card); kartu tercetak ditandai perlu cetak ulang. */
+    public function uploadPhoto(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse
+    {
+        $request->validate(['photo' => 'required|image|max:5120']);
+        $member = \App\Models\Member::findOrFail($id);
+        $path = $request->file('photo')->store('members', 'public');
+        $member->photo_path = $path;
+        if ($member->card_status === 'sudah') $member->card_status = 'perlu_cetak_ulang';
+        $member->save();
+        return response()->json(['data' => $member->load('rombongan')]);
+    }
 }

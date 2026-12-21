@@ -50,6 +50,7 @@ Route::prefix('v1')->group(function () {
         });
         Route::middleware('role:super_admin,wali_kelas')->group(function () {
             Route::post('/members', [MemberController::class, 'store']);
+            Route::post('/members/{id}/photo', [MemberController::class, 'uploadPhoto']);
             Route::put('/members/{id}', [MemberController::class, 'update']);
             Route::apiResource('rombongan', RombonganController::class)->except(['create', 'edit']);
             Route::apiResource('classes', ClassController::class)->except(['create', 'edit']);
@@ -84,6 +85,11 @@ Route::prefix('v1')->group(function () {
         Route::middleware('role:super_admin,member')->group(function () {
             Route::post('/invoices/{id}/pay-qris', [InvoiceController::class, 'payQris']);
             Route::get('/invoices/{id}/status', [InvoiceController::class, 'status']);
+        });
+
+        Route::middleware('role:mitra_fasyankes')->group(function () {
+            Route::get('/mitra/profil', [PartnerController::class, 'profilSaya']);
+            Route::put('/mitra/profil', [PartnerController::class, 'updateProfilSaya']);
         });
 
         // Ringkasan agregat.

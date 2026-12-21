@@ -29,10 +29,10 @@
   input,
   select,
   textarea {
-    @apply w-full rounded-[10px] border border-ic-border bg-white px-[0.7rem] py-[0.55rem] font-[inherit] text-ic-text outline-none focus:border-ic-gold focus:ring-2 focus:ring-ic-gold-light;
+    @apply min-h-10 w-full rounded-xl border border-ic-border bg-white px-3 py-2 text-sm font-[inherit] text-ic-text outline-none placeholder:text-ic-dim focus:border-emerald-600;
   }
   label {
-    @apply mt-[0.6rem] mb-1 block text-[0.82rem] text-ic-dim;
+    @apply mt-4 mb-1 block text-sm font-semibold text-ic-text;
   }
   table {
     @apply w-full border-collapse;
@@ -48,7 +48,7 @@
 
 @layer components {
   .btn {
-    @apply inline-flex items-center gap-[0.4rem] rounded-[10px] border border-ic-border bg-white px-[0.9rem] py-2 font-semibold text-ic-text hover:border-ic-gold disabled:cursor-not-allowed disabled:opacity-55;
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-ic-border bg-white px-4 py-2 text-sm font-semibold text-ic-text hover:bg-ic-surface-alt disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn.primary {
     @apply border-ic-accent bg-ic-accent text-white;
@@ -60,7 +60,7 @@
     @apply border-[#f0c9c6] bg-white text-ic-danger;
   }
   .btn.small {
-    @apply rounded-lg px-[0.6rem] py-[0.3rem] text-[0.85rem];
+    @apply px-3 py-1 text-[0.82rem];
   }
   .btn.logout {
     @apply w-full justify-center border-[#f0c9c6] text-ic-danger;
@@ -72,7 +72,7 @@
     @apply mb-4 flex flex-wrap items-center justify-between gap-[0.8rem];
   }
   .page-head h2 {
-    @apply m-0 text-[1.45rem] font-extrabold text-ic-accent;
+    @apply m-0 text-[1.35rem] font-extrabold tracking-tight text-ic-text;
   }
   .page-head p {
     @apply mt-[0.15rem] mb-0 text-ic-dim;
@@ -81,16 +81,16 @@
     @apply flex flex-wrap items-center gap-2;
   }
   .card {
-    @apply mb-4 rounded-[14px] border border-ic-border bg-white p-[1.1rem];
+    @apply mb-4 rounded-3xl bg-white p-5 shadow-sm;
   }
   .grid.stats {
     @apply grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-4;
   }
   .stat {
-    @apply rounded-[14px] border border-ic-border bg-white p-4;
+    @apply rounded-3xl bg-white p-5 shadow-sm;
   }
   .stat .num {
-    @apply text-[1.7rem] font-extrabold text-ic-accent;
+    @apply text-[1.7rem] font-extrabold tracking-tight text-ic-text;
   }
   .stat .lbl {
     @apply text-[0.85rem] text-ic-dim;
@@ -129,10 +129,10 @@
     @apply fixed inset-0 z-50 grid place-items-start overflow-y-auto bg-[rgba(10,25,20,0.5)] p-4;
   }
   .modal {
-    @apply mt-[4vh] w-full max-w-[640px] rounded-[18px] bg-white p-[1.4rem];
+    @apply mt-[4vh] mx-auto w-full max-w-[680px] rounded-3xl bg-white p-6 shadow-sm;
   }
   .modal h3 {
-    @apply mt-[0.1rem] mb-[0.6rem] font-extrabold text-ic-accent;
+    @apply mt-[0.1rem] mb-[0.6rem] text-lg font-extrabold text-ic-text;
   }
   .modal-actions {
     @apply mt-[1.1rem] flex flex-wrap justify-end gap-2;
@@ -141,13 +141,13 @@
     @apply mb-4 flex flex-wrap gap-[0.4rem];
   }
   .tabs button {
-    @apply rounded-full border border-ic-border bg-white px-[0.85rem] py-[0.45rem] font-semibold;
+    @apply rounded-full border border-ic-border bg-white px-4 py-2 text-sm font-semibold;
   }
   .tabs button.active {
     @apply border-ic-accent bg-ic-accent text-white;
   }
   .sholat {
-    @apply my-[0.8rem] rounded-[14px] bg-gradient-to-br from-[#04382a] to-ic-accent px-4 py-[0.9rem] text-white;
+    @apply my-3 rounded-3xl bg-gradient-to-br from-[#04291c] to-ic-accent px-4 py-3 text-white shadow-sm;
   }
   .sholat h4 {
     @apply mt-0 mb-[0.1rem] flex items-center gap-2 text-[0.92rem] font-bold text-ic-gold-light;
@@ -199,7 +199,7 @@
     @apply grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4;
   }
   .pillar {
-    @apply rounded-[14px] p-4 text-white;
+    @apply rounded-3xl p-5 text-white shadow-sm;
   }
   .pillar b {
     @apply block text-[1.02rem];
@@ -207,4 +207,12 @@
   .pillar span {
     @apply text-[0.86rem] opacity-90;
   }
+}
+
+@layer components {
+  .nav-item { @apply flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-ic-text hover:bg-ic-surface-alt; }
+  .nav-item.active { @apply bg-ic-surface-alt font-semibold text-ic-accent; }
+  .brand-badge { @apply grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-ic-accent-strong; }
+  .search-pill { @apply min-h-10 w-[220px] max-w-full rounded-full border border-ic-border bg-white px-4 py-2 text-sm; }
+  .ic-card-back { @apply flex aspect-[85.6/54] max-w-[420px] flex-col justify-between rounded-[18px] bg-white p-5 text-ic-text shadow-[0_14px_34px_rgba(4,56,42,0.18)] ring-1 ring-ic-border; }
 }
