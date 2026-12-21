@@ -22,6 +22,94 @@ export const IcCard = ({ m }: { m: Row }) => (
       <div><small>Paket Layanan</small><div><b>{PACKAGE_LABEL[m.service_package] || 'Belum dipilih'}</b></div></div></div></div>
 );
 
+export function PembuatIcCard() {
+  const [members, setMembers] = useState<Row[]>([]);
+  const [f, setF] = useState<Row>({});
+  const [msg, setMsg] = useState('');
+  useEffect(() => { api('/members').then(d => setMembers(rows(d))).catch((e: any) => setMsg(e.message)); }, []);
+  const set = (k: string, v: any) => setF((p: Row) => ({ ...p, [k]: v }));
+  const pilih = (id: string) => {
+    const m = members.find(x => String(x.id) === id);
+    if (!m) { setF({}); return; }
+    setF({
+      member_id: m.id, name: m.name || '', member_number: m.member_number || '',
+      portion_number: m.portion_number || '', kelompok: m.rombongan?.name || m.old_group || '',
+      card_valid_until: m.card_valid_until ? String(m.card_valid_until).slice(0, 4) : '',
+      service_package: m.service_package || '', blood_type: m.blood_type || '',
+      // Kontak Pemilik = nomor WhatsApp member terpilih, terisi otomatis.
+      kontak_pemilik: m.whatsapp || '',
+      // WA Sekretariat opsional, tampil di belakang kartu.
+      wa_sekretariat: f.wa_sekretariat || '',
+    });
+  };
+  const simpan = async () => {
+    if (!f.member_id) return;
+    setMsg('');
+    try {
+      await api(`/members/${f.member_id}`, { method: 'PUT', body: {
+        name: f.name, portion_number: f.portion_number, whatsapp: f.kontak_pemilik,
+        service_package: f.service_package || null, blood_type: f.blood_type || null,
+      } });
+      setMsg('Data member tersimpan.');
+    } catch (e: any) { setMsg(e.message); }
+  };
+  const field = (label: string, k: string, ph = '') => (
+    <div><label>{label}</label><input value={f[k] || ''} placeholder={ph} onChange={e => set(k, e.target.value)} /></div>
+  );
+  return (<div><Head title="Pembuat IC Card" sub="Kartu peserta Istithoah Center" />
+    {msg && <div className="error-box">{msg}</div>}
+    <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))', gap: '1rem', alignItems: 'start' }}>
+      <div className="card">
+        <div><label>Pilih Member</label>
+          <select value={f.member_id || ''} onChange={e => pilih(e.target.value)}>
+            <option value="">— Pilih member —</option>
+            {members.map(m => <option key={m.id} value={m.id}>{m.member_number} · {m.name}</option>)}
+          </select></div>
+        {field('Nama Peserta', 'name')}
+        <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+          {field('Nomor Peserta', 'member_number')}{field('Nomor Porsi', 'portion_number')}
+          {field('Kelompok/Kelas', 'kelompok')}{field('Berlaku Hingga', 'card_valid_until')}
+        </div>
+        <div><label>Paket Layanan</label>
+          <select value={f.service_package || ''} onChange={e => set('service_package', e.target.value)}>
+            <option value="">Belum dipilih</option>
+            {SERVICE_PACKAGES.map(p => <option key={p.code} value={p.code}>{p.name}</option>)}
+          </select>
+          <p className="empty">Terisi dari data member; mengubahnya di sini ikut memperbarui data member.</p></div>
+        <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+          <div><label>Golongan Darah</label>
+            <select value={f.blood_type || ''} onChange={e => set('blood_type', e.target.value)}>
+              <option value="">—</option>
+              {['A', 'B', 'AB', 'O'].map(g => <option key={g} value={g}>{g}</option>)}
+            </select></div>
+          {field('Kontak Pemilik', 'kontak_pemilik', 'Nomor WhatsApp member')}
+        </div>
+        {field('WA Sekretariat', 'wa_sekretariat', 'Opsional, tampil di belakang kartu')}
+        <p style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <button className="btn" disabled={!f.member_id} onClick={simpan}>Simpan ke Data Member</button>
+          <button className="btn" disabled={!f.member_id} onClick={() => window.print()}>Cetak Kartu</button>
+        </p>
+      </div>
+      <div>
+        <div className="ic-card"><div><small>NAMA PESERTA</small>
+          <div className="nm">{f.name || 'Nama Peserta'}</div>
+          <div className="num">{f.member_number || 'IC-2027-0000'}</div></div>
+          <div><small>NO. PORSI {f.portion_number || '—'} · KELOMPOK / KELAS {f.kelompok || '—'} · BERLAKU HINGGA {f.card_valid_until || '—'}</small>
+            <div><small>Paket layanan: {PACKAGE_LABEL[f.service_package] || 'Belum dipilih'}</small></div>
+            <small>© Cahaya Cita Foundation.</small></div></div>
+        <h3>Sisi Belakang</h3>
+        <div className="card">
+          <b>ISTITHOAH CENTER</b><div><small>CILACAP · KARTU PESERTA</small></div>
+          <p>Empat Pilar Pembinaan: Kesehatan Fisik &amp; Mental · Finansial · Keamanan &amp; Perjalanan · Ruhani &amp; Manasik</p>
+          <p>Paket layanan: {PACKAGE_LABEL[f.service_package] || 'Belum dipilih'}</p>
+          {f.kontak_pemilik && <p>Kontak Pemilik: {f.kontak_pemilik}</p>}
+          {f.wa_sekretariat && <p>WA Sekretariat: {f.wa_sekretariat}</p>}
+          <p className="empty">Kartu pembinaan Istithoah Center. Penetapan istitha&apos;ah kesehatan haji merupakan kewenangan pemerintah.</p>
+        </div>
+      </div>
+    </div></div>);
+}
+
 const kurikulumKelas = (
   <div>
     <div className="card" style={{ marginBottom: '1rem' }}>

@@ -9,13 +9,13 @@ import {
 import { api, GOOGLE_CLIENT_ID, Row } from '../lib/api';
 import { Sholat } from '../components/ui';
 import {
-  Dashboard, crudPages, Absensi, Keuangan, Pengingat, HakAkses, Pengaturan, Profil,
+  Dashboard, crudPages, Absensi, Keuangan, Pengingat, HakAkses, Pengaturan, Profil, PembuatIcCard,
   Beranda, JadwalMember, RaporMember, KartuSaya, TagihanMember,
 } from '../components/pages';
 
 /* Menu per peran, ikon Lucide sama seperti dashboard Muse. */
 const MENUS: Record<string, [string, LucideIcon, string][]> = {
-  super_admin: [['dashboard', LayoutDashboard, 'Dashboard'], ['member', Users, 'Member'], ['rombongan', UsersRound, 'Rombongan'], ['kelas', BookOpen, 'Kelas'],
+  super_admin: [['dashboard', LayoutDashboard, 'Dashboard'], ['member', Users, 'Member'], ['pembuat_kartu', IdCard, 'Pembuat IC Card'], ['rombongan', UsersRound, 'Rombongan'], ['kelas', BookOpen, 'Kelas'],
     ['jadwal', CalendarDays, 'Jadwal'], ['absensi', ClipboardCheck, 'Absensi'], ['rapor', ClipboardList, 'Rapor Kesiapan'], ['antrean', Ticket, 'Antrean'],
     ['rujukan', ArrowUpRight, 'Rujukan'], ['mitra', Hospital, 'Mitra Fasyankes'], ['keuangan', Wallet, 'Keuangan'], ['pengingat', Bell, 'Pengingat'],
     ['hakakses', ShieldCheck, 'Hak Akses'], ['pengaturan', Settings, 'Pengaturan'], ['profil', UserRound, 'Profil']],
@@ -154,7 +154,7 @@ export default function Home() {
   const menus = MENUS[me.role] || MENUS.member;
   const crud = crudPages(me);
   const pages: Record<string, React.ReactNode> = {
-    dashboard: <Dashboard me={me} />, ...crud,
+    dashboard: <Dashboard me={me} />, pembuat_kartu: <PembuatIcCard />, ...crud,
     absensi: <Absensi />, keuangan: <Keuangan />, pengingat: <Pengingat />,
     hakakses: <HakAkses />, pengaturan: <Pengaturan />,
     profil: <Profil me={me} onLogout={logout} onMe={setMe} />,
