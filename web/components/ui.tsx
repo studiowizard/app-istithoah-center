@@ -35,11 +35,13 @@ export type CrudCfg = {
   canCreate?: boolean; canEdit?: boolean; canDelete?: boolean; extra?: React.ReactNode;
   options?: () => Promise<Record<string, { value: any; label: string }[]>>;
   detail?: (i: Row) => React.ReactNode;
+  filters?: { name: string; label: string; options: { value: string; label: string }[] }[];
 };
 export function CrudPage(cfg: CrudCfg) {
   const [items, setItems] = useState<Row[] | null>(null);
   const [opts, setOpts] = useState<Record<string, any[]>>({});
   const [q, setQ] = useState('');
+  const [flt, setFlt] = useState<Record<string, string>>({});
   const [err, setErr] = useState('');
   const [form, setForm] = useState<Row | null | undefined>(undefined);
   const [detail, setDetail] = useState<Row | null>(null);
@@ -64,11 +66,18 @@ export function CrudPage(cfg: CrudCfg) {
       setForm(undefined); load();
     } catch (er: any) { alert(er.message); }
   };
-  const list = (items || []).filter(i => !q || JSON.stringify(i).toLowerCase().includes(q.toLowerCase()));
+  const list = (items || []).filter(i => (!q || JSON.stringify(i).toLowerCase().includes(q.toLowerCase()))
+    && (cfg.filters || []).every(f => !flt[f.name] || String(i[f.name] ?? '') === flt[f.name]));
   return (
     <div>
       <Head title={cfg.title} sub={cfg.sub}>
         <input type="search" placeholder="Cari…" value={q} onChange={e => setQ(e.target.value)} style={{ width: 220 }} />
+        {(cfg.filters || []).map(f => (
+          <select key={f.name} aria-label={f.label} value={flt[f.name] || ''}
+            onChange={e => setFlt({ ...flt, [f.name]: e.target.value })} style={{ width: 220 }}>
+            <option value="">{f.label}: Semua</option>
+            {f.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>))}
         {cfg.canCreate && <button className="btn primary" onClick={() => setForm(null)}>+ Tambah</button>}
       </Head>
       {cfg.extra}

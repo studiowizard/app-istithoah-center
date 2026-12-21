@@ -20,7 +20,9 @@ class MigrasiDashboardMuseSeeder extends Seeder
         $now = now();
 
         foreach ($data['rombongan'] ?? [] as $r) {
+            $pkg = $r['service_package'] ?? null; unset($r['service_package']);
             DB::table('rombongan')->updateOrInsert(['name' => $r['name']], $this->stamp($r, $now));
+            $this->fillPackageIfEmpty('rombongan', 'name', $r['name'], $pkg);
         }
         $rombonganId = DB::table('rombongan')->pluck('id', 'name');
 
@@ -41,6 +43,8 @@ class MigrasiDashboardMuseSeeder extends Seeder
             $row['old_group'] = $m['old_group'] ?? $m['legacy_group'] ?? null;
             $row['rombongan_id'] = isset($m['rombongan_name']) ? ($rombonganId[$m['rombongan_name']] ?? null) : null;
             DB::table('members')->updateOrInsert(['member_number' => $m['member_number']], $this->stamp($row, $now));
+            // Paket layanan yang sudah dipilih petugas tidak ditimpa seeder.
+            $this->fillPackageIfEmpty('members', 'member_number', $m['member_number'], $m['service_package'] ?? null);
             if (!empty($m['photo_base64'])) {
                 $ext = $m['photo_ext'] ?? 'jpg';
                 $path = 'members/' . $m['member_number'] . '.' . $ext;
@@ -53,9 +57,11 @@ class MigrasiDashboardMuseSeeder extends Seeder
         foreach ($data['classes'] ?? [] as $c) {
             $members = $c['member_numbers'] ?? [];
             $row = $c;
-            unset($row['member_numbers'], $row['rombongan_name']);
+            $pkg = $c['service_package'] ?? null;
+            unset($row['member_numbers'], $row['rombongan_name'], $row['service_package']);
             $row['rombongan_id'] = isset($c['rombongan_name']) ? ($rombonganId[$c['rombongan_name']] ?? null) : null;
             DB::table('classes')->updateOrInsert(['name' => $c['name']], $this->stamp($row, $now));
+            $this->fillPackageIfEmpty('classes', 'name', $c['name'], $pkg);
             $classId = DB::table('classes')->where('name', $c['name'])->value('id');
             foreach ($members as $num) {
                 if (isset($memberId[$num])) {
@@ -184,6 +190,14 @@ class MigrasiDashboardMuseSeeder extends Seeder
                 DB::table('users')->insert($row + ['email' => $u['email'], 'created_at' => $now]);
             }
         }
+    }
+
+    private function fillPackageIfEmpty(string $table, string $key, $value, $package): void
+    {
+        if (!in_array($package, ['basic', 'plus', 'premium'], true)) return;
+        if (!\Illuminate\Support\Facades\Schema::hasColumn($table, 'service_package')) return;
+        DB::table($table)->where($key, $value)->whereNull('service_package')
+            ->update(['service_package' => $package]);
     }
 
     private function stamp(array $row, $now): array

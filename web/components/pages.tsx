@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { api, rows, rp, tgl, tglJam, PILLARS, PILLAR_COLORS, CURRICULUM_AGENDA, CURRICULUM_MODULES, SERVICE_PACKAGES, RISK, CARD, TIER, ROLES, selOpts, Row } from '../lib/api';
+import { api, rows, rp, tgl, tglJam, PILLARS, PILLAR_COLORS, CURRICULUM_AGENDA, CURRICULUM_MODULES, SERVICE_PACKAGES, PACKAGE_LABEL, RISK, CARD, TIER, ROLES, selOpts, Row } from '../lib/api';
 import { Badge, Head, Stats, Sholat, CrudPage, optMembers, optRombongan, optPartners, mergeOpts } from './ui';
 
 const pillarCards = (prefix = '') => (
@@ -18,7 +18,8 @@ export const IcCard = ({ m }: { m: Row }) => (
   <div className="ic-card"><div><small>ISTITHOAH CENTER · SALAM TANGAN MELESAT</small>
     <div className="num">{m.member_number}</div></div>
     <div><div className="nm">{m.name}</div>
-      <small>{m.rombongan?.name || m.rombongan || 'Belum berombongan'} · Berlaku s.d. {tgl(m.card_valid_until)}</small></div></div>
+      <small>{m.rombongan?.name || m.rombongan || 'Belum berombongan'} · Berlaku s.d. {tgl(m.card_valid_until)}</small>
+      <div><small>Paket Layanan</small><div><b>{PACKAGE_LABEL[m.service_package] || 'Belum dipilih'}</b></div></div></div></div>
 );
 
 const kurikulumKelas = (
@@ -94,11 +95,13 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
     member: <CrudPage title="Member" sub="Calon jemaah peserta pembinaan" endpoint="/members"
       canCreate={can('super_admin', 'wali_kelas')} canEdit={can('super_admin', 'wali_kelas')} canDelete={can('super_admin')}
       options={optRombongan}
+      filters={[{ name: 'service_package', label: 'Paket Layanan', options: selOpts(PACKAGE_LABEL) }]}
       columns={[
         { label: 'No. Peserta', render: m => <b>{m.member_number}</b> }, { label: 'Nama', name: 'name' },
         { label: 'Kecamatan', name: 'kecamatan' },
         { label: 'Rombongan', render: m => m.rombongan?.name || 'Belum berombongan' },
         { label: 'Risiko', render: m => <Badge cls={m.risk_level === 'tinggi' ? 'red' : m.risk_level === 'sedang' ? 'gold' : ''}>{RISK[m.risk_level] || m.risk_level}</Badge> },
+        { label: 'Paket Layanan', render: m => PACKAGE_LABEL[m.service_package] || 'Belum dipilih' },
         { label: 'Kartu', render: m => <Badge cls={m.card_status === 'sudah' ? '' : m.card_status === 'perlu_cetak_ulang' ? 'red' : 'gray'}>{CARD[m.card_status] || m.card_status}</Badge> },
       ]}
       fields={[
@@ -108,6 +111,7 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
         { name: 'risk_level', label: 'Tingkat risiko', type: 'select', options: selOpts(RISK) },
         { name: 'estimated_departure_year', label: 'Estimasi tahun berangkat', type: 'number' },
         { name: 'rombongan_id', label: 'Rombongan', type: 'select' },
+        { name: 'service_package', label: 'Paket Layanan', type: 'select', options: selOpts(PACKAGE_LABEL) },
         { name: 'card_status', label: 'Status kartu', type: 'select', options: selOpts(CARD) },
         { name: 'status', label: 'Status member', type: 'select', options: selOpts({ aktif: 'Aktif', nonaktif: 'Nonaktif' }) },
         { name: 'old_group', label: 'Kelompok Lama' }, { name: 'blood_type', label: 'Golongan Darah' },
@@ -121,6 +125,7 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
           <tr><td>Kecamatan / KBIHU</td><td>{m.kecamatan || '—'} / {m.kbihu || '—'}</td></tr>
           <tr><td>Risiko</td><td>{RISK[m.risk_level] || m.risk_level}</td></tr>
           <tr><td>Estimasi berangkat</td><td>{m.estimated_departure_year || '—'}</td></tr>
+          <tr><td>Paket Layanan</td><td>{PACKAGE_LABEL[m.service_package] || 'Belum dipilih'}</td></tr>
           <tr><td>Status kartu</td><td>{CARD[m.card_status] || m.card_status}</td></tr>
           <tr><td>Kelompok Lama</td><td>{m.old_group || '—'}</td></tr>
           <tr><td>Golongan Darah</td><td>{m.blood_type || '—'}</td></tr>
@@ -130,28 +135,34 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
         <p><button className="btn" onClick={() => window.print()}>Cetak Kartu</button></p></div>)} />,
     rombongan: <CrudPage title="Rombongan" sub="Kelompok belajar dengan wali kelas" endpoint="/rombongan"
       canCreate canEdit canDelete={can('super_admin')}
+      filters={[{ name: 'service_package', label: 'Paket Layanan', options: selOpts(PACKAGE_LABEL) }]}
       columns={[{ label: 'Nama', name: 'name' }, { label: 'Kode', name: 'code' }, { label: 'Wali Kelas', name: 'wali_kelas' },
         { label: 'Kecamatan', name: 'kecamatan' }, { label: 'KBIHU', name: 'kbihu' },
+        { label: 'Paket Layanan', render: r => PACKAGE_LABEL[r.service_package] || 'Belum dipilih' },
         { label: 'Peserta', render: r => `${r.members?.length ?? 0}${r.capacity ? ' / ' + r.capacity : ''}` },
         { label: 'Status', render: r => <Badge>{r.status}</Badge> }]}
       fields={[{ name: 'name', label: 'Nama rombongan', required: true }, { name: 'code', label: 'Kode' },
         { name: 'wali_kelas', label: 'Wali kelas' }, { name: 'kecamatan', label: 'Kecamatan' }, { name: 'kbihu', label: 'KBIHU' },
         { name: 'estimated_departure_year', label: 'Estimasi tahun berangkat', type: 'number' },
+        { name: 'service_package', label: 'Paket Layanan', type: 'select', options: selOpts(PACKAGE_LABEL) },
         { name: 'capacity', label: 'Kapasitas', type: 'number', min: 1 }, { name: 'schedule', label: 'Hari & jam' },
         { name: 'location', label: 'Lokasi' },
         { name: 'status', label: 'Status', type: 'select', options: selOpts({ aktif: 'Aktif', nonaktif: 'Nonaktif' }) }]} />,
     kelas: <CrudPage title="Kelas" sub="Kelas paket empat pilar & kelas intensif" endpoint="/classes"
       canCreate canEdit canDelete={can('super_admin')} options={optRombongan}
+      filters={[{ name: 'service_package', label: 'Paket Layanan', options: selOpts(PACKAGE_LABEL) }]}
       extra={<div style={{ marginBottom: '1rem' }}>{pillarCards('Kelas ')}{kurikulumKelas}</div>}
       columns={[{ label: 'Nama', name: 'name' },
         { label: 'Jenis', render: c => <Badge cls={c.type === 'intensif' ? 'gold' : ''}>{c.type === 'intensif' ? 'Intensif' : 'Paket'}</Badge> },
-        { label: 'Pilar', render: c => PILLARS[c.pillar] || c.focus || '—' }, { label: 'Pengampu', name: 'mentor' },
+        { label: 'Pilar', render: c => PILLARS[c.pillar] || c.focus || '—' },
+        { label: 'Paket Layanan', render: c => PACKAGE_LABEL[c.service_package] || 'Belum dipilih' }, { label: 'Pengampu', name: 'mentor' },
         { label: 'Peserta', render: c => c.members?.length ?? 0 }, { label: 'Jadwal', name: 'schedule' }, { label: 'Lokasi', name: 'location' }]}
       fields={[{ name: 'name', label: 'Nama kelas', required: true },
         { name: 'type', label: 'Jenis', type: 'select', options: selOpts({ paket: 'Kelas Paket', intensif: 'Kelas Intensif' }) },
         { name: 'pillar', label: 'Paket pilar', type: 'select', options: selOpts(PILLARS) },
         { name: 'focus', label: 'Fokus intensif (mis. hipertensi)' }, { name: 'mentor', label: 'Pengampu' },
         { name: 'rombongan_id', label: 'Rombongan', type: 'select' },
+        { name: 'service_package', label: 'Paket Layanan', type: 'select', options: selOpts(PACKAGE_LABEL) },
         { name: 'capacity', label: 'Kapasitas', type: 'number', min: 1 }, { name: 'schedule', label: 'Hari & jam' },
         { name: 'location', label: 'Lokasi' },
         { name: 'status', label: 'Status', type: 'select', options: selOpts({ aktif: 'Aktif', nonaktif: 'Nonaktif' }) }]} />,

@@ -151,16 +151,21 @@ export const SERVICE_PACKAGES = [
   {
     "code": "basic",
     "name": "ISTITHOAH BASIC",
-    "description": "Pengenalan dan edukasi empat pilar bagi calon jamaah pemula."
+    "description": "Pengenalan dan edukasi empat pilar bagi calon jamaah pemula.",
+    "price": null
   },
   {
     "code": "plus",
     "name": "ISTITHOAH PLUS",
-    "description": "Pembinaan dan pendampingan terpadu empat pilar."
+    "description": "Pembinaan dan pendampingan terpadu empat pilar.",
+    "price": null
   },
   {
     "code": "premium",
     "name": "ISTITHOAH PREMIUM / INTEGRATED",
-    "description": "Program personal dan intensif, terutama lansia dan jamaah berkebutuhan khusus."
+    "description": "Program personal dan intensif, terutama lansia dan jamaah berkebutuhan khusus.",
+    "price": null
   }
 ];
+
+export const PACKAGE_LABEL: Record<string, string> = Object.fromEntries(SERVICE_PACKAGES.map(p => [p.code, p.name]));
