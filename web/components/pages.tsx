@@ -141,7 +141,12 @@ export function Dashboard({ me }: { me: Row }) {
   useEffect(() => {
     (async () => {
       try {
-        if (can('super_admin', 'pimpinan', 'mitra_lintas_sektor')) setS({ summary: (await api('/dashboard/summary')).data });
+        if (can('super_admin', 'pimpinan', 'mitra_lintas_sektor')) {
+          const summary = (await api('/dashboard/summary')).data;
+          let members: Row[] = [], romb: Row[] = [];
+          if (can('super_admin')) { members = rows(await api('/members')); romb = rows(await api('/rombongan')); }
+          setS({ summary, members, romb });
+        }
         else if (can('wali_kelas')) {
           const [members, romb, sessions] = await Promise.all([api('/members'), api('/rombongan'), api('/sessions')]);
           setS({ members: rows(members), romb: rows(romb), sessions: rows(sessions) });
@@ -156,20 +161,55 @@ export function Dashboard({ me }: { me: Row }) {
   if (!s) return <p className="empty">Memuat…</p>;
   if (s.summary) {
     const x = s.summary;
+    const members: Row[] = s.members || [];
     const kv = (obj: any) => Object.entries(obj || {}).length
       ? Object.entries(obj).map(([k, v]: any) => <tr key={k}><td>{RISK[k] || TIER[k] || k}</td><td><b>{v}</b></td></tr>)
       : <tr><td className="empty">Belum ada data</td></tr>;
+    const aktif = members.filter(m => (m.status || 'aktif') === 'aktif').length;
+    const kartuSudah = members.filter(m => m.card_status === 'sudah').length;
+    const kartuBelum = members.filter(m => m.card_status !== 'sudah').length;
+    const perRomb = (s.romb || []).map((r: Row) => [r.name, members.filter(m => String(m.rombongan_id) === String(r.id) || m.rombongan?.name === r.name).length]);
+    const belumRomb = members.filter(m => !m.rombongan_id && !m.rombongan).length;
     return (<div>
       <Head title={me.role === 'mitra_lintas_sektor' ? 'Laporan Program Istithoah Center' : 'Dashboard'}
-        sub={me.role === 'pimpinan' ? 'Ringkasan agregat Istithoah Center untuk Pimpinan, tanpa detail member.' : 'Ringkasan agregat Istithoah Center'} />
+        sub={me.role === 'pimpinan' ? 'Ringkasan agregat Istithoah Center untuk Pimpinan, tanpa detail member.'
+          : me.role === 'mitra_lintas_sektor' ? 'Ringkasan agregat Istithoah Center'
+          : 'Ringkasan member Istithoah Center Cilacap'} />
       {me.role !== 'super_admin' && <Sholat strip />}
-      <Stats items={[[x.members, 'Member'], [x.rombongan, 'Rombongan'], [x.belum_berombongan, 'Belum Berombongan'], [x.rujukan_belum_selesai, 'Rujukan Belum Selesai'],
-        ...(can('super_admin', 'pimpinan') ? [[rp(x.tagihan?.lunas), 'Tagihan Lunas'], [rp(x.tagihan?.belum_dibayar), 'Tagihan Belum Dibayar']] as [any, string][] : [])]} />
-      <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', marginTop: '1rem' }}>
-        <div className="card"><h3>Tingkat Risiko</h3><table><tbody>{kv(x.risiko)}</tbody></table></div>
-        <div className="card"><h3>Estimasi Tahun Berangkat</h3><table><tbody>{kv(x.estimasi_berangkat)}</tbody></table></div>
-        <div className="card"><h3>Mitra per Tingkat</h3><table><tbody>{kv(x.mitra_per_tingkat)}</tbody></table></div>
-      </div>
+      {can('super_admin') ? <>
+        <Stats items={[[members.length, 'Total Member'], [aktif, 'Member Aktif'], [kartuSudah, 'Kartu Sudah Dicetak'], [kartuBelum, 'Kartu Belum Dicetak']]} />
+        <div className="card" style={{ marginTop: '1rem' }}><h3>Member Terbaru</h3>
+          {members.length ? <div className="table-wrap"><table>
+            <thead><tr><th>No. Peserta</th><th>Nama</th><th>Kecamatan</th><th>Rombongan</th><th>Kartu</th></tr></thead>
+            <tbody>{[...members].slice(-5).reverse().map(m => <tr key={m.id}><td><b>{m.member_number}</b></td><td>{m.name}</td>
+              <td>{m.kecamatan || '—'}</td><td>{m.rombongan?.name || 'Belum berombongan'}</td>
+              <td><Badge cls={m.card_status === 'sudah' ? '' : 'gray'}>{CARD[m.card_status] || m.card_status}</Badge></td></tr>)}</tbody></table></div>
+            : <p className="empty">Belum ada member.</p>}</div>
+        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))' }}>
+          <div className="card"><h3>Member per Rombongan</h3><table><tbody>
+            {perRomb.map(([n, c]: any) => <tr key={n}><td>{n}</td><td><b>{c}</b></td></tr>)}
+            <tr><td>Belum berombongan</td><td><b>{belumRomb}</b></td></tr></tbody></table></div>
+          <div className="card"><h3>Pengelompokan</h3><table><tbody>{kv(x.risiko)}</tbody></table>
+            <p className="empty">Tingkat risiko member</p></div>
+          <div className="card"><h3>Pembinaan</h3><table><tbody>
+            <tr><td>Rombongan</td><td><b>{x.rombongan}</b></td></tr>
+            <tr><td>Rujukan belum selesai</td><td><b>{x.rujukan_belum_selesai}</b></td></tr>
+            <tr><td>Mitra fasyankes</td><td><b>{Object.values(x.mitra_per_tingkat || {}).reduce((a: number, b: any) => a + Number(b), 0)}</b></td></tr>
+            </tbody></table></div>
+        </div>
+      </> : <>
+        <Stats items={[[x.members, 'Member'], [x.rombongan, 'Rombongan'], [x.belum_berombongan, 'Belum Berombongan'], [x.rujukan_belum_selesai, 'Rujukan Belum Selesai'],
+          ...(can('pimpinan') ? [[rp(x.tagihan?.lunas), 'Tagihan Lunas'], [rp(x.tagihan?.belum_dibayar), 'Tagihan Belum Dibayar']] as [any, string][] : [])]} />
+        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', marginTop: '1rem' }}>
+          <div className="card"><h3>Tingkat Risiko</h3><table><tbody>{kv(x.risiko)}</tbody></table></div>
+          <div className="card"><h3>Estimasi Tahun Berangkat</h3><table><tbody>{kv(x.estimasi_berangkat)}</tbody></table></div>
+          <div className="card"><h3>Mitra per Tingkat</h3><table><tbody>{kv(x.mitra_per_tingkat)}</tbody></table></div>
+        </div>
+      </>}
+      <div className="card"><h3>Dashboard Pimpinan</h3>
+        <p>Ringkasan agregat untuk pimpinan dan mitra lintas sektor, tanpa detail member.</p>
+        <Stats items={[[x.members, 'Total Member'], [x.rombongan, 'Rombongan'],
+          [rp(x.tagihan?.lunas), 'Tagihan Lunas'], [rp(x.tagihan?.belum_dibayar), 'Tagihan Belum Dibayar']]} /></div>
       {pillarCards()}
     </div>);
   }
@@ -774,4 +814,26 @@ export function ProfilMitra() {
         <div><label>Layanan/poli</label><input name="services" defaultValue={p.services || ''} /></div></div>
         <p><button className="btn primary">Simpan Profil Mitra</button></p>
         {msg && <div className="ok-box">{msg}</div>}</form></div></div>);
+}
+
+export function Laporan({ me }: { me: Row }) {
+  const [x, setX] = useState<any>(null); const [err, setErr] = useState('');
+  useEffect(() => { api('/dashboard/summary').then(d => setX(d.data)).catch(e => setErr(e.message)); }, []);
+  if (err) return <div className="error-box">{err}</div>;
+  if (!x) return <p className="empty">Memuat…</p>;
+  const ekspor = () => {
+    const lines = [['Laporan Program Istithoah Center'], ['Member', x.members], ['Rombongan', x.rombongan],
+      ['Belum Berombongan', x.belum_berombongan], ['Rujukan Belum Selesai', x.rujukan_belum_selesai],
+      ['Tagihan Lunas', x.tagihan?.lunas ?? 0], ['Tagihan Belum Dibayar', x.tagihan?.belum_dibayar ?? 0]];
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([lines.map(l => l.join(',')).join('\n')], { type: 'text/csv' }));
+    a.download = 'laporan-istithoah-center.csv'; a.click(); URL.revokeObjectURL(a.href);
+  };
+  return (<div><Head title="Laporan" sub="Ringkasan agregat Istithoah Center">
+    <button className="btn" onClick={ekspor}>Ekspor Laporan CSV</button></Head>
+    <Stats items={[[x.members, 'Member'], [x.rombongan, 'Rombongan'], [x.belum_berombongan, 'Belum Berombongan'],
+      [x.rujukan_belum_selesai, 'Rujukan Belum Selesai'], [rp(x.tagihan?.lunas), 'Tagihan Lunas'],
+      [rp(x.tagihan?.belum_dibayar), 'Tagihan Belum Dibayar']]} />
+    <div className="card" style={{ marginTop: '1rem' }}><h3>Empat Pilar Pembinaan</h3>{pillarCards('Kelas ')}</div>
+  </div>);
 }

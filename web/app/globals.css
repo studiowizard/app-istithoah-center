@@ -11,6 +11,7 @@
   --color-ic-accent: #075c3a;
   --color-ic-accent-strong: #04291c;
   --color-ic-gold: #b98a1c;
+  --color-ic-gold-soft: #f7efdb;
   --color-ic-gold-light: #f0cd6b;
   --color-ic-danger: #b3261e;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -63,7 +64,7 @@
     @apply px-3 py-1 text-[0.82rem];
   }
   .btn.logout {
-    @apply w-full justify-center border-[#f0c9c6] text-ic-danger;
+    @apply w-full justify-center border-ic-danger/40 text-ic-danger hover:bg-[#fdeceb];
   }
   .logo-badge {
     @apply grid shrink-0 place-items-center rounded-xl bg-ic-accent-strong font-extrabold text-ic-gold-light;
@@ -72,7 +73,7 @@
     @apply mb-4 flex flex-wrap items-center justify-between gap-[0.8rem];
   }
   .page-head h2 {
-    @apply m-0 text-[1.35rem] font-extrabold tracking-tight text-ic-text;
+    @apply m-0 text-2xl font-extrabold tracking-tight text-ic-text;
   }
   .page-head p {
     @apply mt-[0.15rem] mb-0 text-ic-dim;
@@ -105,7 +106,7 @@
     @apply inline-block rounded-full bg-ic-surface-alt px-[0.55rem] py-[0.12rem] text-[0.78rem] font-bold text-ic-accent;
   }
   .badge.gold {
-    @apply bg-[#faf3da] text-[#7a5d07];
+    @apply bg-ic-gold-soft text-[#7a5d07];
   }
   .badge.red {
     @apply bg-[#fdeceb] text-ic-danger;

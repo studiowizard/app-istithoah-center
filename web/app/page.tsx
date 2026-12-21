@@ -3,22 +3,22 @@ import { useEffect, useState } from 'react';
 import {
   ArrowUpRight, Bell, BookOpen, CalendarDays, ClipboardCheck, ClipboardList,
   Home as HomeIcon, Hospital, IdCard, LayoutDashboard, Lock, LogOut,
-  MessageCircle, Moon, Settings, ShieldCheck, Ticket, UserRound, Users,
+  MessageCircle, Moon, MoreHorizontal, Settings, ShieldCheck, Ticket, UserRound, Users,
   UsersRound, Wallet, FileText, type LucideIcon,
 } from 'lucide-react';
 import { api, GOOGLE_CLIENT_ID, Row } from '../lib/api';
 import { Sholat } from '../components/ui';
 import {
   Dashboard, crudPages, Absensi, Keuangan, Pengingat, HakAkses, Pengaturan, Profil, PembuatIcCard,
-  Beranda, JadwalMember, RaporMember, KartuSaya, ProfilMitra,
+  Beranda, JadwalMember, RaporMember, KartuSaya, ProfilMitra, Laporan,
 } from '../components/pages';
 
 /* Menu per peran sama seperti dashboard Muse; tombol di luar kewenangan tidak ditampilkan. */
 const MENUS: Record<string, [string, LucideIcon, string][]> = {
-  super_admin: [['dashboard', LayoutDashboard, 'Dashboard'], ['member', Users, 'Member'], ['pembuat_kartu', IdCard, 'Pembuat IC Card'], ['rombongan', UsersRound, 'Rombongan'], ['kelas', BookOpen, 'Kelas'],
+  super_admin: [['dashboard', LayoutDashboard, 'Dashboard'], ['member', Users, 'Member'], ['rombongan', UsersRound, 'Rombongan'], ['pembuat_kartu', IdCard, 'Pembuat IC Card'], ['kelas', BookOpen, 'Kelas'],
     ['jadwal', CalendarDays, 'Jadwal'], ['absensi', ClipboardCheck, 'Absensi'], ['rapor', ClipboardList, 'Rapor Kesiapan'], ['antrean', Ticket, 'Antrean'],
     ['rujukan', ArrowUpRight, 'Rujukan'], ['mitra', Hospital, 'Mitra Fasyankes'], ['keuangan', Wallet, 'Keuangan'], ['pengingat', Bell, 'Pengingat'],
-    ['hakakses', ShieldCheck, 'Hak Akses'], ['pengaturan', Settings, 'Pengaturan'], ['profil', UserRound, 'Profil']],
+    ['laporan', FileText, 'Laporan'], ['hakakses', ShieldCheck, 'Hak Akses'], ['pengaturan', Settings, 'Pengaturan'], ['profil', UserRound, 'Profil']],
   wali_kelas: [['dashboard', LayoutDashboard, 'Dashboard'], ['member', Users, 'Member'], ['rombongan', UsersRound, 'Rombongan'], ['kelas', BookOpen, 'Kelas'],
     ['jadwal', CalendarDays, 'Jadwal'], ['absensi', ClipboardCheck, 'Absensi'], ['rapor', ClipboardList, 'Rapor Kesiapan'], ['pengingat', Bell, 'Pengingat'], ['profil', UserRound, 'Profil']],
   tenaga_kesehatan: [['dashboard', LayoutDashboard, 'Dashboard'], ['member', Users, 'Member'], ['rapor', ClipboardList, 'Rapor Kesiapan'],
@@ -160,7 +160,7 @@ export default function Home() {
   const pages: Record<string, React.ReactNode> = {
     dashboard: <Dashboard me={me} />, pembuat_kartu: <PembuatIcCard />, ...crudPages(me),
     absensi: <Absensi />, keuangan: <Keuangan />, pengingat: <Pengingat />,
-    hakakses: <HakAkses />, pengaturan: <Pengaturan />,
+    hakakses: <HakAkses />, pengaturan: <Pengaturan />, laporan: <Laporan me={me} />,
     profil: <Profil me={me} onLogout={logout} onMe={setMe} />,
     beranda: <Beranda />, jadwal_member: <JadwalMember />, rapor_member: <RaporMember />,
     kartu: <KartuSaya />, profil_mitra: <ProfilMitra />,
@@ -170,29 +170,29 @@ export default function Home() {
       <div className="sticky top-0 z-30 flex items-center border-b border-ic-border bg-ic-bg px-4 py-3 min-[821px]:hidden">
         <Brand small />
       </div>
-      <div className="flex min-h-dvh">
-        <aside className="sticky top-0 hidden h-dvh w-[252px] shrink-0 flex-col overflow-y-auto border-r border-ic-border bg-ic-bg px-3 py-4 min-[821px]:flex">
+      <div className="min-h-dvh">
+        <aside className="fixed top-0 bottom-0 left-0 z-30 hidden w-60 flex-col overflow-y-auto border-r border-ic-border bg-ic-bg px-3 py-4 min-[821px]:flex">
           <div className="px-2 pt-1 pb-4"><Brand /></div>
           <nav className="flex flex-col gap-0.5">{menus.map(([id, Icon, lbl]) => (
             <button key={id} onClick={() => setPage(id)} className={`nav-item ${page === id ? 'active' : ''}`}>
               <Icon size={18} className="shrink-0" />{lbl}</button>))}</nav>
           {me.role !== 'super_admin' && <Sholat />}
           <div className="mt-auto pt-4">
-            <div className="mb-3 rounded-2xl bg-white p-3 shadow-sm">
-              <b className="block text-sm">{me.name}</b>
-              <span className="text-xs text-ic-dim">{me.role_label}{me.institution ? ' · ' + me.institution : ''}</span>
+            <div className="mb-3 px-2">
+              <div className="text-xs text-ic-dim">Masuk sebagai {me.role_label}{me.institution ? ' · ' + me.institution : ''}</div>
+              <b className="block truncate text-sm">{me.name}</b>
             </div>
             <button className="btn logout" onClick={logout}><LogOut size={16} />Logout</button>
             <div className="pt-3 pb-1 text-center text-xs text-ic-dim">© Cahaya Cita Foundation.</div>
           </div>
         </aside>
-        <main className="mx-auto w-full max-w-[1180px] min-w-0 flex-1 px-4 pt-4 pb-24 min-[821px]:px-8 min-[821px]:pt-6 min-[821px]:pb-12" key={page}>
+        <main className="mx-auto w-full max-w-5xl px-4 pt-4 pb-24 min-[821px]:ml-60 min-[821px]:px-8 min-[821px]:pt-6 min-[821px]:pb-12" key={page}>
           {pages[page] || <p className="empty">Halaman belum tersedia.</p>}
         </main>
       </div>
       {more && <div className="fixed inset-0 z-50 bg-black/40 min-[821px]:hidden" onClick={() => setMore(false)}>
         <div className="absolute right-3 bottom-20 left-3 max-h-[70dvh] overflow-y-auto rounded-3xl bg-white p-4 shadow-xl" onClick={e => e.stopPropagation()}>
-          <div className="mb-2 flex items-center justify-between"><b>{me.name}</b><span className="text-sm text-ic-dim">{me.role_label}</span></div>
+          <div className="mb-2 flex items-center justify-between"><b>Semua Menu</b><span className="text-sm text-ic-dim">{me.name} · {me.role_label}</span></div>
           {menus.slice(4).map(([id, Icon, lbl]) => (
             <button key={id} onClick={() => { setPage(id); setMore(false); }} className={`nav-item ${page === id ? 'active' : ''}`}>
               <Icon size={18} />{lbl}</button>))}
@@ -205,7 +205,7 @@ export default function Home() {
             className={`flex grow basis-0 flex-col items-center gap-px px-1 py-2 text-[0.72rem] font-semibold ${page === id ? 'text-ic-accent' : 'text-ic-dim'}`}>
             <Icon size={19} />{lbl}</button>))}
         <button onClick={() => setMore(true)} className="flex grow basis-0 flex-col items-center gap-px px-1 py-2 text-[0.72rem] font-semibold text-ic-dim">
-          <Settings size={19} />Lainnya</button>
+          <MoreHorizontal size={19} />Lainnya</button>
       </nav>
     </div>
   );
