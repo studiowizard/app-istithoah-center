@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { api, rows, rp, tgl, tglJam, PILLARS, PILLAR_COLORS, RISK, CARD, TIER, ROLES, selOpts, Row } from '../lib/api';
+import { api, rows, rp, tgl, tglJam, PILLARS, PILLAR_COLORS, CURRICULUM_AGENDA, CURRICULUM_MODULES, SERVICE_PACKAGES, RISK, CARD, TIER, ROLES, selOpts, Row } from '../lib/api';
 import { Badge, Head, Stats, Sholat, CrudPage, optMembers, optRombongan, optPartners, mergeOpts } from './ui';
 
 const pillarCards = (prefix = '') => (
@@ -21,6 +21,25 @@ export const IcCard = ({ m }: { m: Row }) => (
       <small>{m.rombongan?.name || m.rombongan || 'Belum berombongan'} · Berlaku s.d. {tgl(m.card_valid_until)}</small></div></div>
 );
 
+const kurikulumKelas = (
+  <div>
+    <div className="card" style={{ marginBottom: '1rem' }}>
+      <h3>Kurikulum Istithoah Center — 10 Agenda (4–8 minggu)</h3>
+      <p>Assessment awal, 7 pertemuan kelas (WAL &apos;AAFIYAH 2, BILBAROKAH 1, FII AMANILLAH 1, AL MABRUR 3), simulasi terpadu, dan evaluasi akhir.</p>
+      <ol>{CURRICULUM_AGENDA.map(a => <li key={a.sequence}><b>{a.title}</b> · {a.instructor}</li>)}</ol>
+    </div>
+    <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', marginBottom: '1rem' }}>
+      {Object.entries(PILLARS).map(([k, v]) => (
+        <div key={k} className="card"><h3>Kelas {v}</h3>
+          <ol>{CURRICULUM_MODULES[k].map(m => <li key={m}>{m}</li>)}</ol></div>))}
+    </div>
+    <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', marginBottom: '1rem' }}>
+      {SERVICE_PACKAGES.map(p => (
+        <div key={p.code} className="card"><h3>{p.name}</h3><p>{p.description}</p>
+          <p className="empty">Harga belum ditetapkan tim.</p></div>))}
+    </div>
+  </div>
+);
 export function Dashboard({ me }: { me: Row }) {
   const [s, setS] = useState<any>(null); const [err, setErr] = useState('');
   const can = (...r: string[]) => r.includes(me.role);
@@ -123,7 +142,7 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
         { name: 'status', label: 'Status', type: 'select', options: selOpts({ aktif: 'Aktif', nonaktif: 'Nonaktif' }) }]} />,
     kelas: <CrudPage title="Kelas" sub="Kelas paket empat pilar & kelas intensif" endpoint="/classes"
       canCreate canEdit canDelete={can('super_admin')} options={optRombongan}
-      extra={<div style={{ marginBottom: '1rem' }}>{pillarCards('Kelas ')}</div>}
+      extra={<div style={{ marginBottom: '1rem' }}>{pillarCards('Kelas ')}{kurikulumKelas}</div>}
       columns={[{ label: 'Nama', name: 'name' },
         { label: 'Jenis', render: c => <Badge cls={c.type === 'intensif' ? 'gold' : ''}>{c.type === 'intensif' ? 'Intensif' : 'Paket'}</Badge> },
         { label: 'Pilar', render: c => PILLARS[c.pillar] || c.focus || '—' }, { label: 'Pengampu', name: 'mentor' },
@@ -136,7 +155,7 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
         { name: 'capacity', label: 'Kapasitas', type: 'number', min: 1 }, { name: 'schedule', label: 'Hari & jam' },
         { name: 'location', label: 'Lokasi' },
         { name: 'status', label: 'Status', type: 'select', options: selOpts({ aktif: 'Aktif', nonaktif: 'Nonaktif' }) }]} />,
-    jadwal: <CrudPage title="Jadwal Pertemuan" sub="Siklus 12 pertemuan empat paket kelas" endpoint="/sessions"
+    jadwal: <CrudPage title="Jadwal Pertemuan" sub="Kurikulum 10 agenda: assessment, 7 pertemuan kelas, simulasi terpadu, evaluasi akhir (4–8 minggu)" endpoint="/sessions"
       canCreate canEdit canDelete={can('super_admin')}
       options={async () => ({ class_id: rows(await api('/classes')).map(c => ({ value: c.id, label: c.name })) })}
       columns={[{ label: 'Ke', name: 'sequence' }, { label: 'Pertemuan', name: 'title' },

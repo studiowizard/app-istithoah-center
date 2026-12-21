@@ -363,7 +363,7 @@ PAGES.kelas = () => crudPage({
 });
 
 PAGES.jadwal = () => crudPage({
-  title:'Jadwal Pertemuan', sub:'Siklus 12 pertemuan empat paket kelas', endpoint:'/sessions', bust:['sessions'],
+  title:'Jadwal Pertemuan', sub:'Kurikulum 10 agenda: assessment, 7 pertemuan kelas, simulasi terpadu, evaluasi akhir (4–8 minggu)', endpoint:'/sessions', bust:['sessions'],
   canCreate:true, canEdit:true, canDelete:can('super_admin'),
   options: async () => ({class_id:(await load('classes','/classes')).map(c=>({value:c.id,label:c.name}))}),
   columns:[{label:'Ke',name:'sequence'},{label:'Pertemuan',name:'title'},

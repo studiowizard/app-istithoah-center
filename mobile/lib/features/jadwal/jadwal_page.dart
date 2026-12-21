@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
 
-/// Jadwal kelas 12 pertemuan — data dari API /portal/jadwal.
+/// Jadwal kurikulum 10 agenda — data dari API /portal/jadwal.
 class JadwalPage extends StatefulWidget {
   const JadwalPage({super.key, required this.api});
   final ApiClient api;

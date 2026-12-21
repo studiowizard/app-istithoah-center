@@ -9,7 +9,7 @@ Salespage statis berada di repo terpisah `studiowizard/istithoah-center`.
 |---|---|
 | Auth | Login email+password (Sanctum), SSO Google modular, OTP WhatsApp Starsender |
 | Member | Data member, nomor peserta IC-YYYY-NNNN, foto, status kartu |
-| Kelas | Rombongan, kelas paket 4 pilar, kelas intensif, jadwal 12 pertemuan, absensi QR |
+| Kelas | Rombongan, kelas paket 4 pilar, kelas intensif, jadwal kurikulum 10 agenda (assessment + 7 pertemuan + simulasi + evaluasi), absensi QR |
 | Rapor | Rapor kesiapan 4 pilar (Tenaga Kesehatan hanya WAL 'AAFIYAH) |
 | Layanan | Antrean layanan, rujukan berjenjang |
 | Mitra | Mitra fasyankes 3 tingkat (RS pusat rujukan, klinik, praktek dokter mandiri) |

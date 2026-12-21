@@ -32,3 +32,135 @@ export const ROLES: Record<string, string> = {
   pimpinan: 'Pimpinan', member: 'Member', mitra_fasyankes: 'Mitra Fasyankes', mitra_lintas_sektor: 'Mitra Lintas Sektor',
 };
 export const selOpts = (obj: Record<string, string>) => Object.entries(obj).map(([value, label]) => ({ value, label }));
+// Kurikulum resmi: assessment + 7 pertemuan kelas + simulasi + evaluasi (10 agenda, 4–8 minggu).
+export const CURRICULUM_AGENDA = [
+  {
+    "sequence": 1,
+    "type": "assessment",
+    "pillar": null,
+    "title": "Assessment Awal",
+    "instructor": "Tim Istithoah Center"
+  },
+  {
+    "sequence": 2,
+    "type": "kelas",
+    "pillar": "wal_aafiyah",
+    "title": "WAL 'AAFIYAH 1 — Kesehatan Fisik & Mental",
+    "instructor": "Dokter, perawat, psikolog, ahli gizi, instruktur kebugaran"
+  },
+  {
+    "sequence": 3,
+    "type": "kelas",
+    "pillar": "wal_aafiyah",
+    "title": "WAL 'AAFIYAH 2 — Kesehatan Fisik & Mental",
+    "instructor": "Dokter, perawat, psikolog, ahli gizi, instruktur kebugaran"
+  },
+  {
+    "sequence": 4,
+    "type": "kelas",
+    "pillar": "bilbarokah",
+    "title": "BILBAROKAH — Finansial",
+    "instructor": "Konsultan keuangan syariah / perencana keuangan"
+  },
+  {
+    "sequence": 5,
+    "type": "kelas",
+    "pillar": "fii_amanillah",
+    "title": "FII AMANILLAH — Keamanan & Perjalanan",
+    "instructor": "BPBD / praktisi keselamatan / petugas perjalanan"
+  },
+  {
+    "sequence": 6,
+    "type": "kelas",
+    "pillar": "al_mabrur",
+    "title": "AL MABRUR 1 — Ibadah & Manasik",
+    "instructor": "Penyuluh haji / pembimbing ibadah"
+  },
+  {
+    "sequence": 7,
+    "type": "kelas",
+    "pillar": "al_mabrur",
+    "title": "AL MABRUR 2 — Ibadah & Manasik",
+    "instructor": "Penyuluh haji / pembimbing ibadah"
+  },
+  {
+    "sequence": 8,
+    "type": "kelas",
+    "pillar": "al_mabrur",
+    "title": "AL MABRUR 3 — Ibadah & Manasik",
+    "instructor": "Penyuluh haji / pembimbing ibadah"
+  },
+  {
+    "sequence": 9,
+    "type": "simulasi",
+    "pillar": null,
+    "title": "Simulasi Terpadu",
+    "instructor": "Tim Istithoah Center"
+  },
+  {
+    "sequence": 10,
+    "type": "evaluasi",
+    "pillar": null,
+    "title": "Evaluasi Akhir",
+    "instructor": "Tim Istithoah Center"
+  }
+];
+export const CURRICULUM_MODULES: Record<string, string[]> = {
+  "wal_aafiyah": [
+    "Pemeriksaan kesehatan dan skrining awal",
+    "Pengendalian penyakit dan konsultasi medis",
+    "Latihan kebugaran fisik calon jamaah",
+    "Edukasi gizi dan pola makan sehat",
+    "Manajemen stres dan kesiapan psikologis",
+    "Kesehatan lansia dan kelompok rentan",
+    "Pencegahan penyakit selama perjalanan",
+    "Pertolongan pertama dan kesehatan mandiri"
+  ],
+  "bilbarokah": [
+    "Konsep istitha'ah finansial",
+    "Perencanaan biaya haji dan umroh",
+    "Manajemen keuangan keluarga",
+    "Tabungan dan persiapan dana ibadah",
+    "Literasi keuangan syariah",
+    "Zakat, infak, sedekah, dan keberkahan harta",
+    "Antisipasi biaya tambahan perjalanan",
+    "Perlindungan dari penipuan investasi dan perjalanan"
+  ],
+  "fii_amanillah": [
+    "Pengenalan risiko perjalanan haji dan umroh",
+    "Keamanan diri dan barang bawaan",
+    "Keselamatan transportasi dan akomodasi",
+    "Manajemen kerumunan dan kepadatan",
+    "Navigasi, komunikasi, dan identitas jamaah",
+    "Prosedur menghadapi jamaah terpisah",
+    "Kesiapsiagaan kondisi darurat",
+    "Perlindungan jamaah lansia dan disabilitas"
+  ],
+  "al_mabrur": [
+    "Fikih haji dan umroh",
+    "Rukun, wajib, dan sunnah haji",
+    "Praktik ihram dan miqat",
+    "Praktik tawaf dan sa'i",
+    "Wukuf, mabit, dan melontar jumrah",
+    "Tahallul dan tertib pelaksanaan ibadah",
+    "Doa dan zikir perjalanan ibadah",
+    "Akhlak, kesabaran, dan makna haji mabrur"
+  ]
+};
+export const SERVICE_PACKAGES = [
+  {
+    "code": "basic",
+    "name": "ISTITHOAH BASIC",
+    "description": "Pengenalan dan edukasi empat pilar bagi calon jamaah pemula."
+  },
+  {
+    "code": "plus",
+    "name": "ISTITHOAH PLUS",
+    "description": "Pembinaan dan pendampingan terpadu empat pilar."
+  },
+  {
+    "code": "premium",
+    "name": "ISTITHOAH PREMIUM / INTEGRATED",
+    "description": "Program personal dan intensif, terutama lansia dan jamaah berkebutuhan khusus."
+  }
+];

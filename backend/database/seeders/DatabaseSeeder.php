@@ -28,5 +28,6 @@ class DatabaseSeeder extends Seeder
                 'cooperation_status' => 'aktif',
             ],
         );
+        $this->call(KurikulumSeeder::class);
     }
 }
