@@ -44,7 +44,17 @@ function Login({ onLogin }: { onLogin: (token: string) => void }) {
   const [msg, setMsg] = useState(''); const [otpSent, setOtpSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const googleValid = /^[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(GOOGLE_CLIENT_ID.trim());
-  const done = (d: any) => { localStorage.setItem('ic_token', d.data.token); onLogin(d.data.token); };
+  // Backend mengembalikan { token, user } di tingkat atas; terima juga { data: { token } }.
+  const done = (d: any) => {
+    const token = d?.token || d?.data?.token;
+    if (!token) throw new Error('Login belum berhasil. Silakan coba lagi.');
+    localStorage.setItem('ic_token', token); onLogin(token);
+  };
+  const pesanError = (e: any, cadangan: string) => {
+    const m = String(e?.message || '');
+    if (!m || /cannot read|undefined|failed to fetch|networkerror|load failed|^the .+ field/i.test(m)) return cadangan;
+    return m;
+  };
   const google = () => {
     if (!googleValid || busy) return;
     const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client';
@@ -54,7 +64,7 @@ function Login({ onLogin }: { onLogin: (token: string) => void }) {
         callback: async (resp: any) => {
           setBusy(true); setMsg('');
           try { done(await api('/auth/google', { method: 'POST', body: { id_token: resp.credential } })); }
-          catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
+          catch (e: any) { setMsg(pesanError(e, 'Login dengan SSO Google belum berhasil. Silakan coba lagi.')); } finally { setBusy(false); }
         },
       });
       (window as any).google.accounts.id.prompt();
@@ -64,7 +74,7 @@ function Login({ onLogin }: { onLogin: (token: string) => void }) {
   const sendOtp = async () => {
     setBusy(true); setMsg('');
     try { await api('/auth/otp/request', { method: 'POST', body: { whatsapp } }); setOtpSent(true); }
-    catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
+    catch (e: any) { setMsg(pesanError(e, 'Kode OTP belum terkirim. Periksa nomor WhatsApp Anda, lalu coba lagi.')); } finally { setBusy(false); }
   };
   const brand = (
     <div className="mb-3 flex items-center gap-3">
@@ -89,7 +99,7 @@ function Login({ onLogin }: { onLogin: (token: string) => void }) {
             e.preventDefault(); if (busy || !email || !password) return;
             setBusy(true); setMsg('');
             try { done(await api('/auth/login', { method: 'POST', body: { email, password, device_name: 'dashboard-web' } })); }
-            catch (er: any) { setMsg(er.message); } finally { setBusy(false); }
+            catch (er: any) { setMsg(pesanError(er, 'Login belum berhasil. Periksa email dan password Anda, lalu coba lagi.')); } finally { setBusy(false); }
           }}>
             <label className={loginLabel} htmlFor="login-email">Email</label>
             <input id="login-email" className={loginInput} type="email" required autoComplete="username" placeholder="nama@email.com" value={email} onChange={e => setEmail(e.target.value)} />
@@ -115,7 +125,7 @@ function Login({ onLogin }: { onLogin: (token: string) => void }) {
             if (!otpSent) { await sendOtp(); return; }
             setBusy(true); setMsg('');
             try { done(await api('/auth/otp/verify', { method: 'POST', body: { whatsapp, code } })); }
-            catch (er: any) { setMsg(er.message); } finally { setBusy(false); }
+            catch (er: any) { setMsg(pesanError(er, 'Login dengan WhatsApp belum berhasil. Periksa kode OTP Anda, lalu coba lagi.')); } finally { setBusy(false); }
           }}>
             <label className={loginLabel} htmlFor="login-wa">Nomor WhatsApp</label>
             <input id="login-wa" className={loginInput} inputMode="tel" autoComplete="tel" placeholder="08…" required value={whatsapp} onChange={e => setWhatsapp(e.target.value)} />
