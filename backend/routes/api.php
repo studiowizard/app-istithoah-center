@@ -16,6 +16,7 @@ use App\Modules\Mitra\Http\Controllers\PartnerController;
 use App\Modules\Pimpinan\Http\Controllers\SummaryController;
 use App\Modules\Portal\Http\Controllers\PortalController;
 use App\Modules\Rapor\Http\Controllers\ReportCardController;
+use App\Modules\Screening\Http\Controllers\ScreeningController;
 use App\Modules\Sholat\Http\Controllers\PrayerTimeController;
 use Illuminate\Support\Facades\Route;
 
@@ -62,6 +63,17 @@ Route::prefix('v1')->group(function () {
         Route::delete('/members/{id}', [MemberController::class, 'destroy'])
             ->middleware('role:super_admin');
 
+        // Kuesioner Screening Awal 4 Pilar.
+        Route::middleware('role:super_admin,wali_kelas,tenaga_kesehatan')->group(function () {
+            Route::get('/screenings', [ScreeningController::class, 'index']);
+            Route::post('/screenings', [ScreeningController::class, 'store']);
+            Route::put('/screenings/{id}', [ScreeningController::class, 'update']);
+        });
+        Route::delete('/screenings/{id}', [ScreeningController::class, 'destroy'])
+            ->middleware('role:super_admin');
+        Route::get('/members/{id}/invoices', [MemberController::class, 'invoices'])
+            ->middleware('role:super_admin,wali_kelas');
+
         // Rapor: Wali Kelas & Super Admin semua pilar; Tenaga Kesehatan WAL 'AAFIYAH saja.
         Route::middleware('role:super_admin,wali_kelas,tenaga_kesehatan')->group(function () {
             Route::apiResource('report-cards', ReportCardController::class)
@@ -104,6 +116,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/rapor', [PortalController::class, 'rapor']);
             Route::get('/kartu', [PortalController::class, 'kartu']);
             Route::get('/tagihan', [PortalController::class, 'tagihan']);
+            Route::get('/kesiapan', [ScreeningController::class, 'portalIndex']);
+            Route::post('/kesiapan', [ScreeningController::class, 'portalStore']);
         });
     });
 });

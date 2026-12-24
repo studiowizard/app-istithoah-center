@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { api, rows, rp, tgl, tglJam, tglLahir, umur, PILLARS, PILLAR_COLORS, CURRICULUM_AGENDA, CURRICULUM_MODULES, RISK, CARD, TIER, ROLES, selOpts, Row } from '../lib/api';
 import { Badge, Head, Stats, Sholat, CrudPage, optMembers, optRombongan, optPartners, mergeOpts } from './ui';
 import { ZakatKeuangan, ZAKAT_TYPES } from './zakat';
+import { ScreeningResult } from './screening';
 
 const pillarCards = (prefix = '') => (
   <div className="pillar-grid">{Object.entries(PILLARS).map(([k, v]) => (
@@ -262,6 +263,19 @@ function MemberTools({ me }: { me: Row }) {
   </>);
 }
 
+export const componentLabel = (i: Row) => (i.components || []).map((c: Row) => c.label ||
+  ({ pendaftaran_cetak_kartu: 'Pendaftaran Member dan Cetak Kartu', ic_card_baru: 'IC Card baru',
+     ic_card_perpanjangan: 'IC Card perpanjangan', paket_kelas: 'Paket kelas', lainnya: 'Lainnya' } as Record<string,string>)[c.type] || c.type).join(', ');
+function MemberTagihan({ memberId }: { memberId: number }) {
+  const [list, setList] = useState<Row[]>([]); const [fee, setFee] = useState(25000);
+  useEffect(() => { api(`/members/${memberId}/invoices`).then(d => { setList(rows(d)); setFee(d.registration_card_fee ?? 25000); }).catch(() => {}); }, [memberId]);
+  return (<div style={{ marginTop: '1rem' }}><h3>Tagihan Member</h3>
+    <p>Pendaftaran member dan cetak kartu: <b>{rp(fee)}</b></p>
+    {list.length ? <table><tbody>{list.map(i => <tr key={i.id}>
+      <td><b>{i.invoice_number}</b><br /><small>{componentLabel(i)}</small></td><td>{rp(i.total)}</td>
+      <td><Badge cls={i.status === 'lunas' ? '' : 'gold'}>{i.status}</Badge></td></tr>)}</tbody></table>
+      : <p className="empty">Belum ada tagihan.</p>}</div>);
+}
 export function crudPages(me: Row): Record<string, React.ReactNode> {
   const can = (...r: string[]) => r.includes(me.role);
   return {
@@ -316,7 +330,7 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
               alert(r.ok ? 'Foto tersimpan. Kartu tercetak ditandai Perlu Cetak Ulang.' : 'Foto gagal diunggah.');
             }} /></label>}
           <button className="btn" onClick={() => window.print()}>Cetak Kartu</button></p>
-        <IcCardBack m={m} /></div>)} />,
+        <IcCardBack m={m} />{can('super_admin','wali_kelas') && <MemberTagihan memberId={m.id} />}</div>)} />,
     rombongan: <CrudPage title="Rombongan" sub="Kelompok belajar dengan wali kelas" endpoint="/rombongan"
       canCreate canEdit canDelete={can('super_admin')}
       columns={[{ label: 'Nama', name: 'name' }, { label: 'Kode', name: 'code' }, { label: 'Wali Kelas', name: 'wali_kelas' },
@@ -473,9 +487,9 @@ function Tagihan() {
       [rp(invoices.filter(i => i.status !== 'lunas').reduce((a, i) => a + +i.total, 0)), 'Belum Dibayar']]} />
     <p style={{ marginTop: '1rem' }}><button className="btn primary" onClick={() => setAdd(true)}>+ Buat Tagihan</button></p>
     <div className="card"><div className="table-wrap">{invoices.length ? (
-      <table><thead><tr><th>Invoice</th><th>Member</th><th>Total</th><th>Jatuh Tempo</th><th>Status</th><th /></tr></thead>
+      <table><thead><tr><th>Invoice</th><th>Member</th><th>Komponen</th><th>Total</th><th>Jatuh Tempo</th><th>Status</th><th /></tr></thead>
         <tbody>{invoices.map(i => <tr key={i.id}><td><b>{i.invoice_number}</b></td><td>{i.member?.name || i.member_id}</td>
-          <td>{rp(i.total)}</td><td>{tgl(i.due_date)}</td>
+          <td>{componentLabel(i) || '—'}</td><td>{rp(i.total)}</td><td>{tgl(i.due_date)}</td>
           <td><Badge cls={i.status === 'lunas' ? '' : 'gold'}>{i.status}</Badge></td>
           <td style={{ whiteSpace: 'nowrap' }}>{i.status !== 'lunas' && <>
             <button className="btn small gold" onClick={() => qris(i.id)}>Bayar via QRIS</button>{' '}
@@ -485,9 +499,9 @@ function Tagihan() {
               catch (e: any) { alert(e.message); }
             }}>Tandai Lunas</button></>}</td></tr>)}</tbody></table>
     ) : <p className="empty">Belum ada tagihan.</p>}</div></div>
-    <p style={{ color: 'var(--muted)' }}>Tarif: IC Card baru {rp(25000)}, perpanjangan {rp(15000)} (dibayar member melalui RS PMC);
-      registration fee {rp(10000)} dan referral fee 1,5% dibayar RS PMC kepada Cahaya Cita Foundation.
-      Harga paket kelas belum ditetapkan tim.</p>
+    <p style={{ color: 'var(--muted)' }}>Tarif resmi: pendaftaran member dan cetak kartu {rp(25000)} (tagihan otomatis saat member baru / cetak kartu pertama,
+      dapat diubah di Pengaturan — Tarif); IC Card perpanjangan {rp(15000)};
+      registration fee {rp(10000)} dan referral fee 1,5% dibayar RS PMC kepada Cahaya Cita Foundation.</p>
     {add && <div className="modal-back" onClick={e => e.target === e.currentTarget && setAdd(false)}>
       <div className="modal"><h3>Buat Tagihan</h3>
         <form onSubmit={async e => {
@@ -501,12 +515,11 @@ function Tagihan() {
         }}><div className="form-grid">
           <div><label>Member</label><select name="member_id" required>
             {members.map(m => <option key={m.id} value={m.id}>{m.member_number} · {m.name}</option>)}</select></div>
-          <div><label>Komponen</label><select name="komponen" defaultValue="ic_card_baru"
+          <div><label>Komponen</label><select name="komponen" defaultValue="pendaftaran_cetak_kartu"
             onChange={e => { const t = (e.target.form!.elements.namedItem('total') as HTMLInputElement);
-              t.value = String({ ic_card_baru: 25000, ic_card_perpanjangan: 15000 }[e.target.value] ?? ''); }}>
-            <option value="ic_card_baru">IC Card baru — {rp(25000)}</option>
+              t.value = String({ pendaftaran_cetak_kartu: 25000, ic_card_perpanjangan: 15000 }[e.target.value] ?? ''); }}>
+            <option value="pendaftaran_cetak_kartu">Pendaftaran Member dan Cetak Kartu — {rp(25000)}</option>
             <option value="ic_card_perpanjangan">IC Card perpanjangan — {rp(15000)}</option>
-            <option value="paket_kelas">Paket kelas (harga belum ditetapkan)</option>
             <option value="lainnya">Lainnya</option></select></div>
           <div><label>Total (Rp)</label><input name="total" type="number" min="0" defaultValue="25000" required /></div>
           <div><label>Jatuh tempo</label><input name="due_date" type="date" /></div>
@@ -642,9 +655,9 @@ const SETTING_TABS: [string, string, [string, string, string?][]][] = [
   ['zakat', 'Zakat & Infaq', [['gold_price_per_gram', 'Harga emas per gram (Rp)', 'number'],
     ['rice_price_per_kg', 'Harga beras per kg (Rp)', 'number'],
     ['fitrah_kg_per_jiwa', 'Zakat fitrah per jiwa (kg beras)', 'number']]],
-  ['tarif', 'Tarif', [['ic_card_new', 'IC Card baru (Rp)', 'number'], ['ic_card_renewal', 'IC Card perpanjangan (Rp)', 'number'],
-    ['registration_fee', 'Registration fee (Rp)', 'number'], ['referral_fee_percent', 'Referral fee (%)', 'number'],
-    ['class_package_price', 'Harga paket kelas (Rp) — kosong = belum ditetapkan', 'number']]],
+  ['tarif', 'Tarif', [['registration_card_fee', 'Pendaftaran member dan cetak kartu (Rp)', 'number'],
+    ['ic_card_new', 'IC Card baru (Rp)', 'number'], ['ic_card_renewal', 'IC Card perpanjangan (Rp)', 'number'],
+    ['registration_fee', 'Registration fee (Rp)', 'number'], ['referral_fee_percent', 'Referral fee (%)', 'number']]],
 ];
 export function Pengaturan() {
   const [settings, setSettings] = useState<any>(null); const [tab, setTab] = useState('umum');
@@ -752,6 +765,9 @@ export function Beranda() {
     {jadwalList(d.data.jadwal_terdekat || [])}
     <div className="card"><h3>Layanan Saya</h3>
       <p>Tanggal lahir: <b>{tglLahir(m.birth_date)}</b></p>
+      {d.data.screening_terakhir
+        ? <div><h4>Screening Kesiapan Terakhir</h4><ScreeningResult s={d.data.screening_terakhir} /></div>
+        : <p className="empty">Kuesioner screening kesiapan belum diisi — buka menu Kesiapan.</p>}
       <p className="empty">Antrean dan rujukan Anda tampil di sini setelah petugas mencatatnya.</p></div>
     <TagihanMember embedded /></div>);
 }
@@ -793,8 +809,8 @@ export function TagihanMember({ embedded = false }: { embedded?: boolean }) {
   const list = d ? rows(d) : [];
   return (<div>{embedded ? <h3>Tagihan Saya</h3> : <Head title="Tagihan Saya" />}
     <div className="card"><div className="table-wrap">{list.length ? (
-      <table><thead><tr><th>Invoice</th><th>Total</th><th>Jatuh Tempo</th><th>Status</th><th /></tr></thead>
-        <tbody>{list.map(i => <tr key={i.id}><td><b>{i.invoice_number}</b></td><td>{rp(i.total)}</td>
+      <table><thead><tr><th>Invoice</th><th>Komponen</th><th>Total</th><th>Jatuh Tempo</th><th>Status</th><th /></tr></thead>
+        <tbody>{list.map(i => <tr key={i.id}><td><b>{i.invoice_number}</b></td><td>{componentLabel(i) || '—'}</td><td>{rp(i.total)}</td>
           <td>{tgl(i.due_date)}</td><td><Badge cls={i.status === 'lunas' ? '' : 'gold'}>{i.status}</Badge></td>
           <td>{i.status !== 'lunas' && <button className="btn small gold" onClick={async () => {
             try { const x = await api(`/invoices/${i.id}/pay-qris`, { method: 'POST' });

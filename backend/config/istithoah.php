@@ -68,6 +68,7 @@ return [
     ],
     // Tarif keputusan tim (rupiah). Harga paket kelas belum ditetapkan.
     'tariffs' => [
+        'registration_card_fee' => 25000, // pendaftaran member + cetak kartu pertama (resmi)
         'ic_card_new' => 25000,
         'ic_card_renewal' => 15000,
         'registration_fee' => 10000,   // dibayar RS PMC ke Cahaya Cita Foundation

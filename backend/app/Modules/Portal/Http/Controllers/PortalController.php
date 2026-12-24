@@ -24,6 +24,7 @@ class PortalController extends Controller
             'jadwal_terdekat' => ClassSession::where('starts_at', '>=', now())
                 ->orderBy('starts_at')->limit(5)->get(),
             'tagihan_belum_lunas' => $member->invoices()->where('status', '!=', 'lunas')->count(),
+            'screening_terakhir' => $member->screenings()->latest('id')->first(),
         ]]);
     }
 

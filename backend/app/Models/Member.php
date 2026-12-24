@@ -18,4 +18,5 @@ class Member extends Model
     public function user() { return $this->hasOne(User::class); }
     public function reportCards() { return $this->hasMany(ReportCard::class); }
     public function invoices() { return $this->hasMany(Invoice::class); }
+    public function screenings() { return $this->hasMany(Screening::class); }
 }
