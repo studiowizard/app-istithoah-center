@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import {
   ArrowUpRight, Bell, BookOpen, CalendarDays, ClipboardCheck, ClipboardList,
   Home as HomeIcon, Hospital, IdCard, LayoutDashboard, Lock, LogOut,
-  MessageCircle, Moon, MoreHorizontal, Settings, ShieldCheck, Ticket, UserRound, Users,
+  HandHeart, MessageCircle, Moon, MoreHorizontal, Settings, ShieldCheck, Ticket, UserRound, Users,
   UsersRound, Wallet, FileText, type LucideIcon,
 } from 'lucide-react';
 import { api, GOOGLE_CLIENT_ID, Row } from '../lib/api';
@@ -12,12 +12,13 @@ import {
   Dashboard, crudPages, Absensi, Keuangan, Pengingat, HakAkses, Pengaturan, Profil, PembuatIcCard,
   Beranda, JadwalMember, RaporMember, KartuSaya, ProfilMitra, Laporan,
 } from '../components/pages';
+import { ZakatMember, ZakatKeuangan } from '../components/zakat';
 
 /* Menu per peran sama seperti dashboard Muse; tombol di luar kewenangan tidak ditampilkan. */
 const MENUS: Record<string, [string, LucideIcon, string][]> = {
   super_admin: [['dashboard', LayoutDashboard, 'Dashboard'], ['member', Users, 'Member'], ['rombongan', UsersRound, 'Rombongan'], ['pembuat_kartu', IdCard, 'Pembuat IC Card'], ['kelas', BookOpen, 'Kelas'],
     ['jadwal', CalendarDays, 'Jadwal'], ['absensi', ClipboardCheck, 'Absensi'], ['rapor', ClipboardList, 'Rapor Kesiapan'], ['antrean', Ticket, 'Antrean'],
-    ['rujukan', ArrowUpRight, 'Rujukan'], ['mitra', Hospital, 'Mitra Fasyankes'], ['keuangan', Wallet, 'Keuangan'], ['pengingat', Bell, 'Pengingat'],
+    ['rujukan', ArrowUpRight, 'Rujukan'], ['mitra', Hospital, 'Mitra Fasyankes'], ['keuangan', Wallet, 'Keuangan'], ['zakat', HandHeart, 'Zakat & Infaq'], ['pengingat', Bell, 'Pengingat'],
     ['laporan', FileText, 'Laporan'], ['hakakses', ShieldCheck, 'Hak Akses'], ['pengaturan', Settings, 'Pengaturan'], ['profil', UserRound, 'Profil']],
   wali_kelas: [['dashboard', LayoutDashboard, 'Dashboard'], ['member', Users, 'Member'], ['rombongan', UsersRound, 'Rombongan'], ['kelas', BookOpen, 'Kelas'],
     ['jadwal', CalendarDays, 'Jadwal'], ['absensi', ClipboardCheck, 'Absensi'], ['rapor', ClipboardList, 'Rapor Kesiapan'], ['pengingat', Bell, 'Pengingat'], ['profil', UserRound, 'Profil']],
@@ -25,7 +26,7 @@ const MENUS: Record<string, [string, LucideIcon, string][]> = {
     ['antrean', Ticket, 'Antrean'], ['rujukan', ArrowUpRight, 'Rujukan'], ['mitra', Hospital, 'Mitra Fasyankes'], ['profil', UserRound, 'Profil']],
   pimpinan: [['dashboard', LayoutDashboard, 'Dashboard'], ['profil', UserRound, 'Profil']],
   member: [['beranda', HomeIcon, 'Beranda'], ['jadwal_member', CalendarDays, 'Jadwal'], ['rapor_member', ClipboardList, 'Rapor'],
-    ['kartu', IdCard, 'Kartu Saya'], ['profil', UserRound, 'Profil']],
+    ['kartu', IdCard, 'Kartu Saya'], ['zakat', HandHeart, 'Zakat & Infaq'], ['profil', UserRound, 'Profil']],
   mitra_fasyankes: [['dashboard', HomeIcon, 'Beranda'], ['rujukan', ArrowUpRight, 'Rujukan Masuk'], ['antrean', Ticket, 'Antrean di Lokasi Saya'],
     ['profil_mitra', Hospital, 'Profil Mitra'], ['profil', UserRound, 'Profil']],
   mitra_lintas_sektor: [['dashboard', FileText, 'Laporan Program'], ['profil', UserRound, 'Profil']],
@@ -163,7 +164,7 @@ export default function Home() {
     hakakses: <HakAkses />, pengaturan: <Pengaturan />, laporan: <Laporan me={me} />,
     profil: <Profil me={me} onLogout={logout} onMe={setMe} />,
     beranda: <Beranda />, jadwal_member: <JadwalMember />, rapor_member: <RaporMember />,
-    kartu: <KartuSaya />, profil_mitra: <ProfilMitra />,
+    kartu: <KartuSaya />, zakat: me.role === 'member' ? <ZakatMember /> : <div><h2 className="text-2xl font-extrabold">Zakat, Infaq &amp; Sedekah</h2><p className="mb-4 text-sm text-ic-dim">Kalkulator, pencatatan, dan rekap per jenis</p><ZakatKeuangan /></div>, profil_mitra: <ProfilMitra />,
   };
   return (
     <div>

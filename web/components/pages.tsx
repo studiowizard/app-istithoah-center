@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { api, rows, rp, tgl, tglJam, PILLARS, PILLAR_COLORS, CURRICULUM_AGENDA, CURRICULUM_MODULES, SERVICE_PACKAGES, PACKAGE_LABEL, RISK, CARD, TIER, ROLES, selOpts, Row } from '../lib/api';
 import { Badge, Head, Stats, Sholat, CrudPage, optMembers, optRombongan, optPartners, mergeOpts } from './ui';
+import { ZakatKeuangan, ZAKAT_TYPES } from './zakat';
 
 const pillarCards = (prefix = '') => (
   <div className="pillar-grid">{Object.entries(PILLARS).map(([k, v]) => (
@@ -445,9 +446,9 @@ export function Absensi() {
 export function Keuangan() {
   const [tab, setTab] = useState('tagihan');
   return (<div><Head title="Keuangan" sub="Tagihan member, QRIS Sumopod, dan transaksi" />
-    <div className="tabs">{[['tagihan', 'Tagihan'], ['transaksi', 'Transaksi']].map(([k, l]) =>
+    <div className="tabs">{[['tagihan', 'Tagihan'], ['transaksi', 'Transaksi'], ['zakat', 'Infaq, Sedekah & Zakat']].map(([k, l]) =>
       <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
-    {tab === 'tagihan' ? <Tagihan /> : <Transaksi />}</div>);
+    {tab === 'tagihan' ? <Tagihan /> : tab === 'zakat' ? <ZakatKeuangan /> : <Transaksi />}</div>);
 }
 function Tagihan() {
   const [invoices, setInvoices] = useState<Row[]>([]); const [members, setMembers] = useState<Row[]>([]);
@@ -517,7 +518,7 @@ function Transaksi() {
     <p><button className="btn primary" onClick={() => setAdd(true)}>+ Catat Transaksi</button></p>
     <div className="card"><div className="table-wrap">{trx.length ? (
       <table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Member</th><th>Keterangan</th><th>Jumlah</th></tr></thead>
-        <tbody>{trx.map(t => <tr key={t.id}><td>{tgl(t.occurred_at || t.created_at)}</td><td><Badge>{t.type}</Badge></td>
+        <tbody>{trx.map(t => <tr key={t.id}><td>{tgl(t.occurred_at || t.created_at)}</td><td><Badge cls={ZAKAT_TYPES[t.type] ? 'gold' : ''}>{ZAKAT_TYPES[t.type] || t.type}</Badge></td>
           <td>{t.member?.name || '—'}</td><td>{t.description || ''}</td>
           <td>{t.direction === 'keluar' ? '−' : '+'} {rp(t.amount)}</td></tr>)}</tbody></table>
     ) : <p className="empty">Belum ada transaksi.</p>}</div></div>
@@ -533,7 +534,7 @@ function Transaksi() {
         }}><div className="form-grid">
           <div><label>Jenis</label><select name="type">
             {Object.entries({ paket_kelas: 'Paket Kelas', ic_card: 'IC Card', registration_fee: 'Registration Fee (dari RS PMC)',
-              referral_fee: 'Referral Fee (dari RS PMC)', subsidi: 'Subsidi', lainnya: 'Lainnya' })
+              referral_fee: 'Referral Fee (dari RS PMC)', ...ZAKAT_TYPES, subsidi: 'Subsidi', lainnya: 'Lainnya' })
               .map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
           <div><label>Jumlah (Rp)</label><input name="amount" type="number" required /></div>
           <div><label>Arah</label><select name="direction"><option value="masuk">Masuk</option><option value="keluar">Keluar</option></select></div>
@@ -633,6 +634,9 @@ const SETTING_TABS: [string, string, [string, string, string?][]][] = [
   ['email_smtp', 'Email SMTP', [['host', 'Host SMTP'], ['port', 'Port'], ['username', 'Username'],
     ['password', 'Password SMTP', 'password'], ['from_name', 'Nama pengirim'], ['from_email', 'Email pengirim']]],
   ['sumopod_payment', 'Sumopod Payment', [['mode', 'Mode (sandbox/live)'], ['api_key', 'API Key', 'password']]],
+  ['zakat', 'Zakat & Infaq', [['gold_price_per_gram', 'Harga emas per gram (Rp)', 'number'],
+    ['rice_price_per_kg', 'Harga beras per kg (Rp)', 'number'],
+    ['fitrah_kg_per_jiwa', 'Zakat fitrah per jiwa (kg beras)', 'number']]],
   ['tarif', 'Tarif', [['ic_card_new', 'IC Card baru (Rp)', 'number'], ['ic_card_renewal', 'IC Card perpanjangan (Rp)', 'number'],
     ['registration_fee', 'Registration fee (Rp)', 'number'], ['referral_fee_percent', 'Referral fee (%)', 'number'],
     ['class_package_price', 'Harga paket kelas (Rp) — kosong = belum ditetapkan', 'number']]],

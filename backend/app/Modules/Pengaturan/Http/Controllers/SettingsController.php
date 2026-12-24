@@ -14,7 +14,7 @@ class SettingsController extends Controller
 {
     /** Kunci pengaturan yang boleh disimpan dari dashboard. */
     private const KEYS = [
-        'umum', 'sso_google', 'starsender', 'email_smtp', 'sumopod_payment', 'tarif',
+        'umum', 'sso_google', 'starsender', 'email_smtp', 'sumopod_payment', 'tarif', 'zakat',
     ];
 
     /** Field rahasia: ditampilkan ter-mask, tidak ditimpa bila dikirim kosong/ter-mask. */
@@ -29,6 +29,7 @@ class SettingsController extends Controller
             $data[$key] = $this->mask(is_array($value) ? $value : []);
         }
         $data['tarif'] = array_merge(config('istithoah.tariffs'), $data['tarif']);
+        $data['zakat'] = array_merge(config('istithoah.zakat'), $data['zakat']);
         $data['google_client_id_configured'] = (bool) config('istithoah.google.client_id');
         return response()->json(['data' => $data]);
     }
@@ -62,6 +63,14 @@ class SettingsController extends Controller
         return response()->json(['data' => [$data['key'] => $this->mask($value)]]);
     }
 
+    /** Harga emas/beras & takaran fitrah untuk kalkulator zakat (semua peran login). */
+    public function zakatSettings(): JsonResponse
+    {
+        $value = Setting::where('key', 'zakat')->value('value');
+        $value = is_string($value) ? (json_decode($value, true) ?: []) : ($value ?: []);
+        return response()->json(['data' => array_merge(config('istithoah.zakat'), is_array($value) ? $value : [])]);
+    }
+
     public function auditLogs(Request $request): JsonResponse
     {
         $limit = min((int) $request->query('limit', 10), 200);
@@ -84,7 +93,8 @@ class SettingsController extends Controller
         $data = $request->validate([
             'member_id' => 'nullable|exists:members,id',
             'invoice_id' => 'nullable|exists:invoices,id',
-            'type' => 'required|string',
+            'type' => 'required|in:paket_kelas,ic_card,registration_fee,referral_fee,subsidi,lainnya,'
+                .'zakat_maal,zakat_penghasilan,zakat_fitrah,infaq,sedekah',
             'amount' => 'required|integer',
             'direction' => 'nullable|in:masuk,keluar',
             'description' => 'nullable|string',

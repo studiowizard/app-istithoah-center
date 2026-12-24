@@ -80,6 +80,15 @@ return [
         'referral_fee_percent' => 1.5, // dibayar RS PMC ke Cahaya Cita Foundation
         'class_package_price' => null, // belum ditetapkan tim
     ],
+    // Infaq, sedekah, zakat: nisab 85 gram emas, kadar 2,5%; fitrah per jiwa.
+    // Harga emas/beras diisi Super Admin di Pengaturan — Zakat & Infaq.
+    'zakat' => [
+        'nisab_gram_emas' => 85,
+        'kadar_percent' => 2.5,
+        'gold_price_per_gram' => null,
+        'rice_price_per_kg' => null,
+        'fitrah_kg_per_jiwa' => 2.5,
+    ],
     'starsender' => [
         'api_key' => env('STARSENDER_API_KEY'),
         'base_url' => env('STARSENDER_BASE_URL', 'https://api.starsender.online'),
