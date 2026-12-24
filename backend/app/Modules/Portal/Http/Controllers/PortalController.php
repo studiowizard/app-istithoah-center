@@ -49,6 +49,7 @@ class PortalController extends Controller
             'service_package' => $m->service_package,
             'portion_number' => $m->portion_number, 'whatsapp' => $m->whatsapp,
             'photo_path' => $m->photo_path, 'blood_type' => $m->blood_type,
+            'birth_date' => $m->birth_date?->format('Y-m-d'), 'age' => $m->age,
         ]]);
     }
 

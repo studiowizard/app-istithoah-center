@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { api, rows, rp, tgl, tglJam, PILLARS, PILLAR_COLORS, CURRICULUM_AGENDA, CURRICULUM_MODULES, SERVICE_PACKAGES, PACKAGE_LABEL, RISK, CARD, TIER, ROLES, selOpts, Row } from '../lib/api';
+import { api, rows, rp, tgl, tglJam, tglLahir, umur, PILLARS, PILLAR_COLORS, CURRICULUM_AGENDA, CURRICULUM_MODULES, SERVICE_PACKAGES, PACKAGE_LABEL, RISK, CARD, TIER, ROLES, selOpts, Row } from '../lib/api';
 import { Badge, Head, Stats, Sholat, CrudPage, optMembers, optRombongan, optPartners, mergeOpts } from './ui';
 import { ZakatKeuangan, ZAKAT_TYPES } from './zakat';
 
@@ -228,19 +228,43 @@ export function Dashboard({ me }: { me: Row }) {
 function MemberTools({ me }: { me: Row }) {
   const ekspor = async () => {
     const list = rows(await api('/members'));
-    const head = ['Nomor Peserta','Nama','Nomor Porsi','WhatsApp','Kecamatan','KBIHU','Risiko','Estimasi Berangkat','Rombongan','Paket Layanan','Status Kartu','Kelompok Lama','Golongan Darah','Kontak Darurat','Catatan'];
+    const head = ['Nomor Peserta','Nama','Tanggal Lahir','Umur','Nomor Porsi','WhatsApp','Kecamatan','KBIHU','Risiko','Estimasi Berangkat','Rombongan','Paket Layanan','Status Kartu','Kelompok Lama','Golongan Darah','Kontak Darurat','Catatan'];
     const esc = (v: any) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const csv = [head.join(','), ...list.map(m => [m.member_number,m.name,m.portion_number,m.whatsapp,m.kecamatan,m.kbihu,m.risk_level,m.estimated_departure_year,m.rombongan?.name || '',PACKAGE_LABEL[m.service_package] || '',m.card_status,m.old_group,m.blood_type,m.emergency_contact,m.notes].map(esc).join(','))].join('\n');
+    const csv = [head.join(','), ...list.map(m => [m.member_number,m.name,m.birth_date ? String(m.birth_date).slice(0,10) : '',umur(m.birth_date) ?? '',m.portion_number,m.whatsapp,m.kecamatan,m.kbihu,m.risk_level,m.estimated_departure_year,m.rombongan?.name || '',PACKAGE_LABEL[m.service_package] || '',m.card_status,m.old_group,m.blood_type,m.emergency_contact,m.notes].map(esc).join(','))].join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
     a.download = 'data-member-istithoah-center.csv'; a.click(); URL.revokeObjectURL(a.href);
   };
   const impor = async (file: File) => {
+    const parseCsv = (line: string) => {
+      const out: string[] = []; let cur = '', quoted = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (quoted) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else quoted = false; } else cur += ch; }
+        else if (ch === '"') quoted = true;
+        else if (ch === ',') { out.push(cur.trim()); cur = ''; }
+        else cur += ch;
+      }
+      out.push(cur.trim()); return out;
+    };
+    const normTgl = (v?: string) => {
+      if (!v) return null;
+      const iso = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+      if (iso) return `${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}`;
+      const id = v.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
+      if (id) return `${id[3]}-${id[2].padStart(2, '0')}-${id[1].padStart(2, '0')}`;
+      return null;
+    };
     const lines = (await file.text()).split(/\r?\n/).filter(Boolean);
+    const head = parseCsv(lines[0] || '').map(h => h.toLowerCase());
+    const col = (names: string[], fallback: number) => { const i = head.findIndex(h => names.includes(h)); return i >= 0 ? i : fallback; };
+    const iNama = col(['nama', 'name'], 1), iLahir = col(['tanggal lahir', 'birth_date'], -1),
+      iPorsi = col(['nomor porsi', 'portion_number'], 2), iWa = col(['whatsapp'], 3),
+      iKec = col(['kecamatan'], 4), iKbihu = col(['kbihu'], 5);
     let ok = 0, gagal = 0;
     for (const line of lines.slice(1)) {
-      const c = line.split(',').map(x => x.replace(/^"|"$/g, '').trim());
-      if (!c[1]) continue;
-      try { await api('/members', { method: 'POST', body: { name: c[1], portion_number: c[2] || null, whatsapp: c[3] || null, kecamatan: c[4] || null, kbihu: c[5] || null } }); ok++; }
+      const c = parseCsv(line);
+      if (!c[iNama]) continue;
+      try { await api('/members', { method: 'POST', body: { name: c[iNama], birth_date: iLahir >= 0 ? normTgl(c[iLahir]) : null, portion_number: c[iPorsi] || null, whatsapp: c[iWa] || null, kecamatan: c[iKec] || null, kbihu: c[iKbihu] || null } }); ok++; }
       catch { gagal++; }
     }
     alert(`Impor selesai: ${ok} member masuk, ${gagal} gagal/duplikat. Muat ulang halaman.`);
@@ -261,6 +285,7 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
       filters={[{ name: 'service_package', label: 'Paket Layanan', options: selOpts(PACKAGE_LABEL) }]}
       columns={[
         { label: 'No. Peserta', render: m => <b>{m.member_number}</b> }, { label: 'Nama', name: 'name' },
+        { label: 'Tanggal Lahir', render: m => tglLahir(m.birth_date) },
         { label: 'Kecamatan', name: 'kecamatan' },
         { label: 'Rombongan', render: m => m.rombongan?.name || 'Belum berombongan' },
         { label: 'Risiko', render: m => <Badge cls={m.risk_level === 'tinggi' ? 'red' : m.risk_level === 'sedang' ? 'gold' : ''}>{RISK[m.risk_level] || m.risk_level}</Badge> },
@@ -268,7 +293,9 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
         { label: 'Kartu', render: m => <Badge cls={m.card_status === 'sudah' ? '' : m.card_status === 'perlu_cetak_ulang' ? 'red' : 'gray'}>{CARD[m.card_status] || m.card_status}</Badge> },
       ]}
       fields={[
-        { name: 'name', label: 'Nama lengkap', required: true }, { name: 'portion_number', label: 'Nomor porsi' },
+        { name: 'name', label: 'Nama lengkap', required: true },
+        { name: 'birth_date', label: 'Tanggal lahir', type: 'date', max: new Date().toISOString().slice(0, 10) },
+        { name: 'portion_number', label: 'Nomor porsi' },
         { name: 'whatsapp', label: 'WhatsApp' }, { name: 'email', label: 'Email', type: 'email' },
         { name: 'kecamatan', label: 'Kecamatan' }, { name: 'kbihu', label: 'KBIHU' },
         { name: 'risk_level', label: 'Tingkat risiko', type: 'select', options: selOpts(RISK) },
@@ -283,6 +310,7 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
       ]}
       detail={m => (<div><IcCard m={m} />
         <table style={{ marginTop: '1rem' }}><tbody>
+          <tr><td>Tanggal lahir</td><td>{tglLahir(m.birth_date)}</td></tr>
           <tr><td>Nomor porsi</td><td>{m.portion_number || '—'}</td></tr>
           <tr><td>WhatsApp</td><td>{m.whatsapp || '—'}</td></tr>
           <tr><td>Kecamatan / KBIHU</td><td>{m.kecamatan || '—'} / {m.kbihu || '—'}</td></tr>
@@ -698,14 +726,16 @@ export function Profil({ me, onLogout, onMe }: { me: Row; onLogout: () => void; 
       <form onSubmit={async e => {
         e.preventDefault(); const f = new FormData(e.currentTarget);
         try {
-          await api('/profile', { method: 'PUT', body: { name: f.get('name'), whatsapp: f.get('whatsapp') || null } });
-          onMe({ ...me, name: f.get('name'), whatsapp: f.get('whatsapp') }); setMsg('Profil tersimpan.');
+          await api('/profile', { method: 'PUT', body: { name: f.get('name'), whatsapp: f.get('whatsapp') || null, ...(me.role === 'member' ? { birth_date: f.get('birth_date') || null } : {}) } });
+          onMe({ ...me, name: f.get('name'), whatsapp: f.get('whatsapp'), ...(me.role === 'member' ? { birth_date: f.get('birth_date') || null } : {}) }); setMsg('Profil tersimpan.');
         } catch (er: any) { setMsg(er.message); }
       }}><div className="form-grid">
         <div><label>Nama</label><input name="name" defaultValue={me.name} required /></div>
         <div><label>Peran</label><input value={me.role_label} disabled /></div>
         <div><label>Email 🔒</label><input value={me.email} disabled /></div>
-        <div><label>Nomor WhatsApp</label><input name="whatsapp" defaultValue={me.whatsapp || ''} /></div></div>
+        <div><label>Nomor WhatsApp</label><input name="whatsapp" defaultValue={me.whatsapp || ''} /></div>
+        {me.role === 'member' && <div><label>Tanggal lahir{umur(me.birth_date) !== null ? ` (${umur(me.birth_date)} tahun)` : ''}</label>
+          <input name="birth_date" type="date" max={new Date().toISOString().slice(0, 10)} defaultValue={me.birth_date ? String(me.birth_date).slice(0, 10) : ''} /></div>}</div>
         <p><button className="btn primary">Simpan Kontak</button></p>
         {msg && <div className="ok-box">{msg}</div>}</form></div>
     <div className="card"><h3>Ganti Password</h3>
@@ -744,6 +774,7 @@ export function Beranda() {
       [m.estimated_departure_year || '—', 'Estimasi Berangkat'], [d.data.tagihan_belum_lunas, 'Tagihan Belum Lunas']]} />
     {jadwalList(d.data.jadwal_terdekat || [])}
     <div className="card"><h3>Layanan Saya</h3>
+      <p>Tanggal lahir: <b>{tglLahir(m.birth_date)}</b></p>
       <p>Paket Layanan: <b>{PACKAGE_LABEL[m.service_package] || 'Belum dipilih'}</b></p>
       <p className="empty">Antrean dan rujukan Anda tampil di sini setelah petugas mencatatnya.</p></div>
     <TagihanMember embedded /></div>);
@@ -777,6 +808,7 @@ export function KartuSaya() {
       <div><h3>Sisi Depan</h3><IcCard m={k} /></div>
       <div><h3>Sisi Belakang</h3><IcCardBack m={k} /></div></div>
     <p>Status: <Badge>{CARD[k.card_status] || k.card_status}</Badge></p>
+    <p>Tanggal lahir: <b>{tglLahir(k.birth_date)}</b></p>
     <p><button className="btn" onClick={() => window.print()}>Cetak Kartu</button></p></div>);
 }
 export function TagihanMember({ embedded = false }: { embedded?: boolean }) {

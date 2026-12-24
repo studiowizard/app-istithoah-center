@@ -3,6 +3,19 @@ export const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '';
 export type Row = Record<string, any>;
 export const rp = (n: any) => 'Rp' + Number(n || 0).toLocaleString('id-ID');
 export const tgl = (v: any) => v ? new Date(v).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+export const umur = (birthDate: any): number | null => {
+  if (!birthDate) return null;
+  const b = new Date(String(birthDate).slice(0, 10) + 'T00:00:00');
+  if (isNaN(b.getTime())) return null;
+  const now = new Date();
+  let age = now.getFullYear() - b.getFullYear();
+  if (now.getMonth() < b.getMonth() || (now.getMonth() === b.getMonth() && now.getDate() < b.getDate())) age--;
+  return age >= 0 ? age : null;
+};
+export const tglLahir = (birthDate: any) => {
+  const age = umur(birthDate);
+  return birthDate ? tgl(birthDate) + (age !== null ? ` (${age} tahun)` : '') : '—';
+};
 export const tglJam = (v: any) => v ? new Date(v).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
 export const rows = (d: any): Row[] => Array.isArray(d?.data) ? d.data : (d?.data?.data || []);
 export async function api(path: string, opts: { method?: string; body?: any } = {}): Promise<any> {

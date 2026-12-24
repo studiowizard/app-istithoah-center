@@ -15,8 +15,14 @@ class ProfileController extends Controller
         $data = $request->validate([
             'name' => 'sometimes|required|string|max:255',
             'whatsapp' => 'nullable|string',
+            'birth_date' => 'sometimes|nullable|date|before_or_equal:today',
         ]);
+        $birthDate = $data['birth_date'] ?? null;
+        unset($data['birth_date']);
         $request->user()->update($data);
+        if ($request->has('birth_date') && $request->user()->member) {
+            $request->user()->member->update(['birth_date' => $birthDate]);
+        }
         return response()->json(['message' => 'Profil tersimpan.']);
     }
 

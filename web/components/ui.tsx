@@ -28,7 +28,7 @@ export function Sholat({ strip = false }: { strip?: boolean }) {
     </div>
   );
 }
-export type Field = { name: string; label: string; type?: string; required?: boolean; options?: { value: string; label: string }[]; min?: number; max?: number };
+export type Field = { name: string; label: string; type?: string; required?: boolean; options?: { value: string; label: string }[]; min?: number | string; max?: number | string };
 export type Column = { label: string; name?: string; render?: (i: Row) => React.ReactNode };
 export type CrudCfg = {
   title: string; sub?: string; endpoint: string; columns: Column[]; fields: Field[];

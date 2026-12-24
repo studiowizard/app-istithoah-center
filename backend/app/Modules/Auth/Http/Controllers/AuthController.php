@@ -94,6 +94,7 @@ class AuthController extends Controller
             'role' => $user->role->value, 'role_label' => $user->role->label(),
             'whatsapp' => $user->whatsapp, 'member_id' => $user->member_id,
             'partner_id' => $user->partner_id, 'institution' => $user->institution,
+            'birth_date' => $user->member?->birth_date?->format('Y-m-d'), 'age' => $user->member?->age,
         ];
     }
 }
