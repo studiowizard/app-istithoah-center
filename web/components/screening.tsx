@@ -60,6 +60,23 @@ export const SCREENING_QUESTIONS: { pillar: string; questions: [string, string[]
 export const CATEGORY: Record<string, string> = {
   siap: 'Siap', perlu_pembinaan: 'Perlu Pembinaan', perlu_pendampingan_intensif: 'Perlu Pendampingan Intensif',
 };
+/* Skala prioritas pelayanan 4 pilar dari skor screening terakhir:
+   P1 Segera (<55/tanda bahaya), P2 Tinggi (55–69), P3 Sedang (70–79), P4 Rutin (≥80). */
+export const PRIORITY: Record<number, string> = {
+  1: 'Prioritas 1 — Segera', 2: 'Prioritas 2 — Tinggi', 3: 'Prioritas 3 — Sedang', 4: 'Prioritas 4 — Rutin',
+};
+export const PRIORITY_GENTLE: Record<number, string> = {
+  1: 'Kami akan mendampingi Bapak/Ibu lebih dekat dan lebih dulu',
+  2: 'Kami akan memberi perhatian lebih pada pembinaan Bapak/Ibu',
+  3: 'Pembinaan berjalan bertahap sesuai jadwal',
+  4: 'Kesiapan Bapak/Ibu baik, pembinaan berjalan rutin',
+};
+export const priorityOf = (s: Row) => s?.priority || s?.service_priority || null;
+export function PriorityBadge({ level, gentle = false }: { level?: number | null; gentle?: boolean }) {
+  if (!level) return <Badge cls="gray">Belum Screening</Badge>;
+  return <Badge cls={level === 1 ? 'red' : level === 2 ? 'gold' : level === 3 ? 'gray' : ''}>
+    {gentle ? PRIORITY_GENTLE[level] : PRIORITY[level]}</Badge>;
+}
 export const FOLLOW_UP: Record<string, string> = { belum: 'Belum Ditindaklanjuti', dalam_proses: 'Dalam Proses', selesai: 'Selesai' };
 
 export function ScreeningForm({ onSubmit, big = false }: { onSubmit: (answers: number[]) => Promise<void>; big?: boolean }) {
@@ -99,11 +116,20 @@ export function ScreeningForm({ onSubmit, big = false }: { onSubmit: (answers: n
   </div>);
 }
 
-export function ScreeningResult({ s }: { s: Row }) {
+export function ScreeningResult({ s, gentle = false }: { s: Row; gentle?: boolean }) {
+  const pr = priorityOf(s);
   return (<div>
     <div className="pillar-grid">{Object.keys(PILLARS).map(k => (
       <div key={k} className="pillar" style={{ background: PILLAR_COLORS[k] }}>
         <b>{PILLARS[k].split(' — ')[0]}: {s.scores?.[k] ?? '—'}</b><span>{PILLARS[k].split(' — ')[1]}</span></div>))}</div>
+    {pr && <p>{gentle ? 'Pendampingan untuk Bapak/Ibu: ' : 'Skala prioritas pelayanan: '}
+      <PriorityBadge level={pr.level} gentle={gentle} />
+      {!gentle && pr.lowest_pillars?.length ? <> · pilar terendah {pr.lowest_pillars.map((k: string) => PILLARS[k].split(' — ')[0]).join(', ')} ({pr.lowest_score})</> : null}
+      {pr.danger && !gentle ? ' · tanda bahaya kesehatan' : ''}</p>}
+    {pr && !gentle && <div className="table-wrap"><table><thead><tr><th>Pilar</th><th>Skor</th><th>Prioritas Pilar</th></tr></thead>
+      <tbody>{Object.keys(PILLARS).map(k => <tr key={k}><td>{PILLARS[k]}</td>
+        <td>{pr.per_pillar?.[k]?.score ?? '—'}</td>
+        <td><PriorityBadge level={pr.per_pillar?.[k]?.level} /></td></tr>)}</tbody></table></div>}
     <p>Skor keseluruhan <b>{s.overall_score}</b> · Kategori{' '}
       <Badge cls={s.category === 'siap' ? '' : s.category === 'perlu_pembinaan' ? 'gold' : 'red'}>{CATEGORY[s.category] || s.category}</Badge>
       {' '}· {tgl(s.assessed_at || s.created_at)} · {s.source === 'member' ? 'Diisi member' : 'Diisi petugas'}</p>
@@ -116,26 +142,40 @@ export function ScreeningResult({ s }: { s: Row }) {
 export function KuesionerScreening({ me }: { me: Row }) {
   const [list, setList] = useState<Row[]>([]); const [members, setMembers] = useState<Row[]>([]);
   const [memberId, setMemberId] = useState(''); const [filling, setFilling] = useState(false);
-  const [detail, setDetail] = useState<Row | null>(null); const [err, setErr] = useState('');
+  const [detail, setDetail] = useState<Row | null>(null); const [err, setErr] = useState(''); const [fltP, setFltP] = useState('');
   const load = () => Promise.all([api('/screenings'), api('/members')])
     .then(([s, m]) => { setList(rows(s)); setMembers(rows(m)); }).catch(e => setErr(e.message));
   useEffect(() => { load(); }, []);
   const ekspor = () => {
-    const head = ['Member', 'No. Peserta', 'Tanggal', 'Sumber', "WAL 'AAFIYAH", 'BILBAROKAH', 'FII AMANILLAH', 'AL MABRUR', 'Keseluruhan', 'Kategori', 'Tindak Lanjut'];
-    const lines = [head, ...list.map(s => [s.member?.name || '', s.member?.member_number || '', String(s.assessed_at || '').slice(0, 10),
+    const head = ['Member', 'No. Peserta', 'Tanggal', 'Sumber', "WAL 'AAFIYAH", 'BILBAROKAH', 'FII AMANILLAH', 'AL MABRUR', 'Keseluruhan', 'Kategori', 'Prioritas Pelayanan', 'Prioritas WAL', 'Prioritas BIL', 'Prioritas FII', 'Prioritas ALM', 'Tindak Lanjut'];
+    const lines = [head, ...shown.map(s => [s.member?.name || '', s.member?.member_number || '', String(s.assessed_at || '').slice(0, 10),
       s.source, s.scores?.wal_aafiyah ?? '', s.scores?.bilbarokah ?? '', s.scores?.fii_amanillah ?? '', s.scores?.al_mabrur ?? '',
-      s.overall_score, CATEGORY[s.category] || s.category, FOLLOW_UP[s.follow_up_status] || s.follow_up_status])];
+      s.overall_score, CATEGORY[s.category] || s.category, PRIORITY[priorityOf(s)?.level] || '',
+      ...Object.keys(PILLARS).map(k => PRIORITY[priorityOf(s)?.per_pillar?.[k]?.level] || ''),
+      FOLLOW_UP[s.follow_up_status] || s.follow_up_status])];
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.map(l => l.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' }));
     a.download = 'kuesioner-screening-4-pilar.csv'; a.click(); URL.revokeObjectURL(a.href);
   };
+  const shown = list.filter(s => !fltP || String(priorityOf(s)?.level ?? '') === fltP)
+    .sort((a, b) => (priorityOf(a)?.level ?? 5) - (priorityOf(b)?.level ?? 5)
+      || (priorityOf(a)?.lowest_score ?? 999) - (priorityOf(b)?.lowest_score ?? 999));
   return (<div><Head title="Kuesioner Screening" sub="Screening awal calon jamaah haji 4 pilar — pemetaan pembinaan, bukan penetapan istitha'ah resmi">
     <button className="btn" onClick={ekspor}>Ekspor CSV</button></Head>
     {err && <div className="error-box">{err}</div>}
     <Stats items={[[list.length, 'Hasil Screening'],
       [list.filter(s => s.category === 'siap').length, 'Siap'],
       [list.filter(s => s.category === 'perlu_pembinaan').length, 'Perlu Pembinaan'],
-      [list.filter(s => s.category === 'perlu_pendampingan_intensif').length, 'Pendampingan Intensif']]} />
+      [list.filter(s => s.category === 'perlu_pendampingan_intensif').length, 'Pendampingan Intensif'],
+      [list.filter(s => priorityOf(s)?.level === 1).length, 'Prioritas 1 — Segera'],
+      [list.filter(s => priorityOf(s)?.level === 2).length, 'Prioritas 2 — Tinggi'],
+      [list.filter(s => priorityOf(s)?.level === 3).length, 'Prioritas 3 — Sedang'],
+      [list.filter(s => priorityOf(s)?.level === 4).length, 'Prioritas 4 — Rutin']]} />
+    <p><label>Skala prioritas pelayanan </label>
+      <select value={fltP} onChange={e => setFltP(e.target.value)} className="search-pill">
+        <option value="">Semua prioritas (terurut Prioritas 1 dulu)</option>
+        {Object.entries(PRIORITY).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      </select></p>
     <div className="card" style={{ marginTop: '1rem' }}><h3>Isi Kuesioner untuk Member</h3>
       <p style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
         <select value={memberId} onChange={e => setMemberId(e.target.value)} style={{ minWidth: 260 }}>
@@ -149,12 +189,13 @@ export function KuesionerScreening({ me }: { me: Row }) {
         setFilling(false); setDetail(d.data); load();
       }} />}
     </div>
-    <div className="card"><h3>Riwayat Hasil Screening</h3><div className="table-wrap">{list.length ? (
-      <table><thead><tr><th>Member</th><th>Tanggal</th><th>WAL</th><th>BIL</th><th>FII</th><th>ALM</th><th>Kategori</th><th>Tindak Lanjut</th><th /></tr></thead>
-        <tbody>{list.map(s => <tr key={s.id}><td>{s.member?.name || s.member_id}<br /><small>{s.member?.member_number}</small></td>
+    <div className="card"><h3>Riwayat Hasil Screening</h3><div className="table-wrap">{shown.length ? (
+      <table><thead><tr><th>Member</th><th>Tanggal</th><th>WAL</th><th>BIL</th><th>FII</th><th>ALM</th><th>Kategori</th><th>Prioritas</th><th>Tindak Lanjut</th><th /></tr></thead>
+        <tbody>{shown.map(s => <tr key={s.id}><td>{s.member?.name || s.member_id}<br /><small>{s.member?.member_number}</small></td>
           <td>{tgl(s.assessed_at || s.created_at)}</td>
           <td>{s.scores?.wal_aafiyah}</td><td>{s.scores?.bilbarokah}</td><td>{s.scores?.fii_amanillah}</td><td>{s.scores?.al_mabrur}</td>
           <td><Badge cls={s.category === 'siap' ? '' : s.category === 'perlu_pembinaan' ? 'gold' : 'red'}>{CATEGORY[s.category] || s.category}</Badge></td>
+          <td><PriorityBadge level={priorityOf(s)?.level} /></td>
           <td><select value={s.follow_up_status} onChange={async e => {
             try { await api(`/screenings/${s.id}`, { method: 'PUT', body: { follow_up_status: e.target.value } }); load(); }
             catch (er: any) { alert(er.message); } }}>
@@ -183,7 +224,7 @@ export function KesiapanMember() {
   useEffect(() => { load(); }, []);
   return (<div><Head title="Kesiapan Saya" sub="Kuesioner screening awal 4 pilar — pemetaan pembinaan, bukan penetapan istitha'ah resmi" />
     {err && <div className="error-box">{err}</div>}
-    {done && <div className="card"><h3>Hasil Screening Terakhir</h3><ScreeningResult s={done} /></div>}
+    {done && <div className="card"><h3>Hasil Screening Terakhir</h3><ScreeningResult s={done} gentle /></div>}
     {!filling && <p><button className="btn primary" style={{ minHeight: 48, fontSize: '1rem' }}
       onClick={() => setFilling(true)}>{list?.length ? 'Isi Ulang Kuesioner' : 'Mulai Isi Kuesioner'}</button></p>}
     {filling && <ScreeningForm big onSubmit={async answers => {
@@ -192,7 +233,7 @@ export function KesiapanMember() {
     }} />}
     <div className="card"><h3>Riwayat Screening Saya</h3>
       {list === null ? <p className="empty">Memuat…</p> : list.length ? list.map(s => (
-        <div key={s.id} style={{ marginBottom: '1rem' }}><ScreeningResult s={s} /></div>))
+        <div key={s.id} style={{ marginBottom: '1rem' }}><ScreeningResult s={s} gentle /></div>))
         : <p className="empty">Belum pernah mengisi kuesioner.</p>}
     </div></div>);
 }

@@ -36,6 +36,7 @@ export type CrudCfg = {
   options?: () => Promise<Record<string, { value: any; label: string }[]>>;
   detail?: (i: Row) => React.ReactNode; toolbar?: React.ReactNode;
   filters?: { name: string; label: string; options: { value: string; label: string }[] }[];
+  sort?: (a: Row, b: Row) => number;
 };
 export function CrudPage(cfg: CrudCfg) {
   const [items, setItems] = useState<Row[] | null>(null);
@@ -67,7 +68,8 @@ export function CrudPage(cfg: CrudCfg) {
     } catch (er: any) { alert(er.message); }
   };
   const list = (items || []).filter(i => (!q || JSON.stringify(i).toLowerCase().includes(q.toLowerCase()))
-    && (cfg.filters || []).every(f => !flt[f.name] || String(i[f.name] ?? '') === flt[f.name]));
+    && (cfg.filters || []).every(f => !flt[f.name] || String(i[f.name] ?? '') === flt[f.name]))
+    .sort(cfg.sort);
   return (
     <div>
       <Head title={cfg.title} sub={cfg.sub}>

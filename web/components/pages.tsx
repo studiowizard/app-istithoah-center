@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react';
 import { api, rows, rp, tgl, tglJam, tglLahir, umur, PILLARS, PILLAR_COLORS, CURRICULUM_AGENDA, CURRICULUM_MODULES, RISK, CARD, TIER, ROLES, selOpts, Row } from '../lib/api';
 import { Badge, Head, Stats, Sholat, CrudPage, optMembers, optRombongan, optPartners, mergeOpts } from './ui';
 import { ZakatKeuangan, ZAKAT_TYPES } from './zakat';
-import { ScreeningResult } from './screening';
+import { ScreeningResult, PriorityBadge, PRIORITY } from './screening';
+const prSort = (a: Row, b: Row) => ((a.priority_level || 5) - (b.priority_level || 5))
+  || ((a.service_priority?.lowest_score ?? 999) - (b.service_priority?.lowest_score ?? 999));
 
 const pillarCards = (prefix = '') => (
   <div className="pillar-grid">{Object.entries(PILLARS).map(([k, v]) => (
@@ -185,6 +187,16 @@ export function Dashboard({ me }: { me: Row }) {
             <tr><td>Mitra fasyankes</td><td><b>{Object.values(x.mitra_per_tingkat || {}).reduce((a: number, b: any) => a + Number(b), 0)}</b></td></tr>
             </tbody></table></div>
         </div>
+        <div className="card"><h3>Skala Prioritas Pelayanan 4 Pilar</h3>
+          <p className="empty">Dari kuesioner skrining terakhir tiap member; Prioritas 1 dilayani lebih dulu.</p>
+          <table><tbody>
+            {[1,2,3,4].map(l => <tr key={l}><td><PriorityBadge level={l} /></td><td><b>{x.prioritas?.[l] ?? 0}</b></td></tr>)}
+            <tr><td>Belum screening</td><td><b>{x.prioritas?.belum_screening ?? 0}</b></td></tr>
+          </tbody></table>
+          <table><thead><tr><th>Pilar</th><th>P1</th><th>P2</th><th>P3</th><th>P4</th></tr></thead><tbody>
+            {Object.keys(PILLARS).map(k => <tr key={k}><td>{PILLARS[k].split(' — ')[0]}</td>
+              {[1,2,3,4].map(l => <td key={l}>{x.prioritas_per_pilar?.[k]?.[l] ?? 0}</td>)}</tr>)}
+          </tbody></table></div>
       </> : <>
         <Stats items={[[x.members, 'Member'], [x.rombongan, 'Rombongan'], [x.belum_berombongan, 'Belum Berombongan'], [x.rujukan_belum_selesai, 'Rujukan Belum Selesai'],
           ...(can('pimpinan') ? [[rp(x.tagihan?.lunas), 'Tagihan Lunas'], [rp(x.tagihan?.belum_dibayar), 'Tagihan Belum Dibayar']] as [any, string][] : [])]} />
@@ -193,6 +205,17 @@ export function Dashboard({ me }: { me: Row }) {
           <div className="card"><h3>Estimasi Tahun Berangkat</h3><table><tbody>{kv(x.estimasi_berangkat)}</tbody></table></div>
           <div className="card"><h3>Mitra per Tingkat</h3><table><tbody>{kv(x.mitra_per_tingkat)}</tbody></table></div>
         </div>
+        <div className="card"><h3>Skala Prioritas Pelayanan 4 Pilar</h3>
+          <p className="empty">Dari kuesioner skrining terakhir tiap member; Prioritas 1 dilayani lebih dulu.</p>
+          <table><tbody>
+            {[1,2,3,4].map(l => <tr key={l}><td><PriorityBadge level={l} /></td><td><b>{x.prioritas?.[l] ?? 0}</b></td></tr>)}
+            <tr><td>Belum screening</td><td><b>{x.prioritas?.belum_screening ?? 0}</b></td></tr>
+          </tbody></table>
+          <table><thead><tr><th>Pilar</th><th>P1</th><th>P2</th><th>P3</th><th>P4</th></tr></thead><tbody>
+            {Object.keys(PILLARS).map(k => <tr key={k}><td>{PILLARS[k].split(' — ')[0]}</td>
+              {[1,2,3,4].map(l => <td key={l}>{x.prioritas_per_pilar?.[k]?.[l] ?? 0}</td>)}</tr>)}
+          </tbody></table></div>
+
       </>}
       <div className="card"><h3>Dashboard Pimpinan</h3>
         <p>Ringkasan agregat untuk pimpinan dan mitra lintas sektor, tanpa detail member.</p>
@@ -215,9 +238,9 @@ export function Dashboard({ me }: { me: Row }) {
 function MemberTools({ me }: { me: Row }) {
   const ekspor = async () => {
     const list = rows(await api('/members'));
-    const head = ['Nomor Peserta','Nama','Tanggal Lahir','Umur','Nomor Porsi','WhatsApp','Kecamatan','KBIHU','Risiko','Estimasi Berangkat','Rombongan','Status Kartu','Kelompok Lama','Golongan Darah','Kontak Darurat','Catatan'];
+    const head = ['Nomor Peserta','Nama','Tanggal Lahir','Umur','Nomor Porsi','WhatsApp','Kecamatan','KBIHU','Risiko','Estimasi Berangkat','Rombongan','Status Kartu','Prioritas Pelayanan','Skor Pilar Terendah','Prioritas WAL','Prioritas BIL','Prioritas FII','Prioritas ALM','Kelompok Lama','Golongan Darah','Kontak Darurat','Catatan'];
     const esc = (v: any) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const csv = [head.join(','), ...list.map(m => [m.member_number,m.name,m.birth_date ? String(m.birth_date).slice(0,10) : '',umur(m.birth_date) ?? '',m.portion_number,m.whatsapp,m.kecamatan,m.kbihu,m.risk_level,m.estimated_departure_year,m.rombongan?.name || '',m.card_status,m.old_group,m.blood_type,m.emergency_contact,m.notes].map(esc).join(','))].join('\n');
+    const csv = [head.join(','), ...list.map(m => [m.member_number,m.name,m.birth_date ? String(m.birth_date).slice(0,10) : '',umur(m.birth_date) ?? '',m.portion_number,m.whatsapp,m.kecamatan,m.kbihu,m.risk_level,m.estimated_departure_year,m.rombongan?.name || '',m.card_status,PRIORITY[m.priority_level] || 'Belum Screening',m.service_priority?.lowest_score ?? '',...Object.keys(PILLARS).map(k => PRIORITY[m.service_priority?.per_pillar?.[k]?.level] || ''),m.old_group,m.blood_type,m.emergency_contact,m.notes].map(esc).join(','))].join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
     a.download = 'data-member-istithoah-center.csv'; a.click(); URL.revokeObjectURL(a.href);
   };
@@ -281,12 +304,16 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
   return {
     member: <CrudPage title="Member" sub="Calon jemaah peserta pembinaan" endpoint="/members"
       canCreate={can('super_admin', 'wali_kelas')} canEdit={can('super_admin', 'wali_kelas')} canDelete={can('super_admin')}
-      options={optRombongan} toolbar={<MemberTools me={me} />}
+      options={optRombongan} toolbar={<MemberTools me={me} />} sort={prSort}
+      filters={[{ name: 'priority_level', label: 'Prioritas', options: [
+        ...Object.entries(PRIORITY).map(([value, label]) => ({ value, label })),
+        { value: '0', label: 'Belum Screening' }] }]}
       columns={[
         { label: 'No. Peserta', render: m => <b>{m.member_number}</b> }, { label: 'Nama', name: 'name' },
         { label: 'Tanggal Lahir', render: m => tglLahir(m.birth_date) },
         { label: 'Kecamatan', name: 'kecamatan' },
         { label: 'Rombongan', render: m => m.rombongan?.name || 'Belum berombongan' },
+        { label: 'Prioritas Pelayanan', render: m => <PriorityBadge level={m.priority_level || null} /> },
         { label: 'Risiko', render: m => <Badge cls={m.risk_level === 'tinggi' ? 'red' : m.risk_level === 'sedang' ? 'gold' : ''}>{RISK[m.risk_level] || m.risk_level}</Badge> },
         { label: 'Kartu', render: m => <Badge cls={m.card_status === 'sudah' ? '' : m.card_status === 'perlu_cetak_ulang' ? 'red' : 'gray'}>{CARD[m.card_status] || m.card_status}</Badge> },
       ]}
@@ -311,6 +338,7 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
           <tr><td>Nomor porsi</td><td>{m.portion_number || '—'}</td></tr>
           <tr><td>WhatsApp</td><td>{m.whatsapp || '—'}</td></tr>
           <tr><td>Kecamatan / KBIHU</td><td>{m.kecamatan || '—'} / {m.kbihu || '—'}</td></tr>
+          <tr><td>Prioritas pelayanan</td><td><PriorityBadge level={m.priority_level || null} /></td></tr>
           <tr><td>Risiko</td><td>{RISK[m.risk_level] || m.risk_level}</td></tr>
           <tr><td>Estimasi berangkat</td><td>{m.estimated_departure_year || '—'}</td></tr>
           <tr><td>Status kartu</td><td>{CARD[m.card_status] || m.card_status}</td></tr>
@@ -330,7 +358,20 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
               alert(r.ok ? 'Foto tersimpan. Kartu tercetak ditandai Perlu Cetak Ulang.' : 'Foto gagal diunggah.');
             }} /></label>}
           <button className="btn" onClick={() => window.print()}>Cetak Kartu</button></p>
-        <IcCardBack m={m} />{can('super_admin','wali_kelas') && <MemberTagihan memberId={m.id} />}</div>)} />,
+        <IcCardBack m={m} />
+        <div style={{ marginTop: '1rem' }}><h3>Rekam Pembinaan — Skala Prioritas 4 Pilar</h3>
+          {m.service_priority ? <>
+            <p>Prioritas pelayanan: <PriorityBadge level={m.priority_level} />
+              {' '}· skrining {tgl(m.service_priority.assessed_at)} · skor keseluruhan {m.service_priority.overall_score}</p>
+            <table><thead><tr><th>Pilar</th><th>Skor</th><th>Prioritas Pilar</th></tr></thead><tbody>
+              {Object.keys(PILLARS).map(k => <tr key={k}><td>{PILLARS[k]}</td>
+                <td>{m.service_priority.per_pillar?.[k]?.score ?? '—'}</td>
+                <td><PriorityBadge level={m.service_priority.per_pillar?.[k]?.level} /></td></tr>)}
+            </tbody></table>
+            <p className="empty">Dasar urutan pelayanan dan pendampingan; bukan penetapan istitha'ah resmi.</p>
+          </> : <p className="empty">Belum ada hasil kuesioner skrining — prioritas ditentukan setelah skrining awal.</p>}
+        </div>
+        {can('super_admin','wali_kelas') && <MemberTagihan memberId={m.id} />}</div>)} />,
     rombongan: <CrudPage title="Rombongan" sub="Kelompok belajar dengan wali kelas" endpoint="/rombongan"
       canCreate canEdit canDelete={can('super_admin')}
       columns={[{ label: 'Nama', name: 'name' }, { label: 'Kode', name: 'code' }, { label: 'Wali Kelas', name: 'wali_kelas' },
@@ -388,10 +429,12 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
           { name: 'score_al_mabrur', label: 'AL MABRUR (0–100)', type: 'number', min: 0, max: 100 }] : []),
         { name: 'recommendation', label: 'Rekomendasi', type: 'select', options: selOpts({ reguler: 'Reguler', remedial: 'Remedial', intensif: 'Intensif', rujukan: 'Rujukan' }) },
         { name: 'assessor', label: 'Penilai' }, { name: 'notes', label: 'Catatan pendamping', type: 'textarea' }]} />,
-    antrean: <CrudPage title="Antrean & Janji Layanan" endpoint="/queue"
+    antrean: <CrudPage title="Antrean & Janji Layanan" sub="Terurut skala prioritas pelayanan dari kuesioner skrining (Prioritas 1 dulu)" endpoint="/queue"
+      sort={(a, b) => prSort(a.member || {}, b.member || {})}
       canCreate={can('super_admin', 'tenaga_kesehatan')} canEdit canDelete={can('super_admin')}
       options={() => mergeOpts(optMembers, optPartners)}
       columns={[{ label: 'No.', name: 'queue_number' }, { label: 'Member', render: q => q.member?.name || q.member_id },
+        { label: 'Prioritas', render: q => <PriorityBadge level={q.member?.priority_level || null} /> },
         { label: 'Layanan', name: 'service_type' }, { label: 'Tanggal', render: q => tgl(q.scheduled_date) },
         { label: 'Sesi', name: 'session_time' }, { label: 'Lokasi', render: q => q.partner?.name || q.location || '—' },
         { label: 'Status', render: q => <Badge cls={q.status === 'selesai' ? '' : q.status === 'batal' ? 'red' : 'gold'}>{q.status}</Badge> }]}
@@ -766,7 +809,7 @@ export function Beranda() {
     <div className="card"><h3>Layanan Saya</h3>
       <p>Tanggal lahir: <b>{tglLahir(m.birth_date)}</b></p>
       {d.data.screening_terakhir
-        ? <div><h4>Screening Kesiapan Terakhir</h4><ScreeningResult s={d.data.screening_terakhir} /></div>
+        ? <div><h4>Screening Kesiapan Terakhir</h4><ScreeningResult s={d.data.screening_terakhir} gentle /></div>
         : <p className="empty">Kuesioner screening kesiapan belum diisi — buka menu Kesiapan.</p>}
       <p className="empty">Antrean dan rujukan Anda tampil di sini setelah petugas mencatatnya.</p></div>
     <TagihanMember embedded /></div>);
@@ -852,7 +895,11 @@ export function Laporan({ me }: { me: Row }) {
   const ekspor = () => {
     const lines = [['Laporan Program Istithoah Center'], ['Member', x.members], ['Rombongan', x.rombongan],
       ['Belum Berombongan', x.belum_berombongan], ['Rujukan Belum Selesai', x.rujukan_belum_selesai],
-      ['Tagihan Lunas', x.tagihan?.lunas ?? 0], ['Tagihan Belum Dibayar', x.tagihan?.belum_dibayar ?? 0]];
+      ['Tagihan Lunas', x.tagihan?.lunas ?? 0], ['Tagihan Belum Dibayar', x.tagihan?.belum_dibayar ?? 0],
+      ...[1,2,3,4].map(l => [PRIORITY[l], x.prioritas?.[l] ?? 0]),
+      ['Belum Screening', x.prioritas?.belum_screening ?? 0],
+      ...Object.keys(PILLARS).flatMap(k => [1,2,3,4].map(l =>
+        [`Prioritas ${l} ${PILLARS[k].split(' — ')[0]}`, x.prioritas_per_pilar?.[k]?.[l] ?? 0]))];
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([lines.map(l => l.join(',')).join('\n')], { type: 'text/csv' }));
     a.download = 'laporan-istithoah-center.csv'; a.click(); URL.revokeObjectURL(a.href);
@@ -862,6 +909,13 @@ export function Laporan({ me }: { me: Row }) {
     <Stats items={[[x.members, 'Member'], [x.rombongan, 'Rombongan'], [x.belum_berombongan, 'Belum Berombongan'],
       [x.rujukan_belum_selesai, 'Rujukan Belum Selesai'], [rp(x.tagihan?.lunas), 'Tagihan Lunas'],
       [rp(x.tagihan?.belum_dibayar), 'Tagihan Belum Dibayar']]} />
+    <div className="card" style={{ marginTop: '1rem' }}><h3>Skala Prioritas Pelayanan 4 Pilar</h3>
+      <Stats items={[...[1,2,3,4].map(l => [x.prioritas?.[l] ?? 0, PRIORITY[l]] as [any, string]),
+        [x.prioritas?.belum_screening ?? 0, 'Belum Screening']]} />
+      <table><thead><tr><th>Pilar</th><th>P1 Segera</th><th>P2 Tinggi</th><th>P3 Sedang</th><th>P4 Rutin</th></tr></thead><tbody>
+        {Object.keys(PILLARS).map(k => <tr key={k}><td>{PILLARS[k]}</td>
+          {[1,2,3,4].map(l => <td key={l}>{x.prioritas_per_pilar?.[k]?.[l] ?? 0}</td>)}</tr>)}
+      </tbody></table></div>
     <div className="card" style={{ marginTop: '1rem' }}><h3>Empat Pilar Pembinaan</h3>{pillarCards('Kelas ')}</div>
   </div>);
 }
