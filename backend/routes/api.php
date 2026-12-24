@@ -55,6 +55,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/members/{id}/photo', [MemberController::class, 'uploadPhoto']);
             Route::put('/members/{id}', [MemberController::class, 'update']);
             Route::apiResource('rombongan', RombonganController::class)->except(['create', 'edit']);
+            Route::get('/wali-kelas-options', [ClassController::class, 'waliOptions']);
             Route::apiResource('classes', ClassController::class)->except(['create', 'edit']);
             Route::apiResource('sessions', SessionController::class)->except(['create', 'edit']);
             Route::post('/attendance/qr', [AttendanceController::class, 'qr']);

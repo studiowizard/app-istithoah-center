@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { api, rows, rp, tgl, tglJam, tglLahir, umur, PILLARS, PILLAR_COLORS, CURRICULUM_AGENDA, CURRICULUM_MODULES, RISK, CARD, TIER, ROLES, selOpts, Row } from '../lib/api';
-import { Badge, Head, Stats, Sholat, CrudPage, optMembers, optRombongan, optPartners, mergeOpts } from './ui';
+import { Badge, Head, Stats, Sholat, CrudPage, optMembers, optRombongan, optKelas, optPartners, mergeOpts } from './ui';
 import { ZakatKeuangan, ZAKAT_TYPES } from './zakat';
 import { ScreeningResult, PriorityBadge, PRIORITY, CycleBadge, ScreeningCycleInfo, ScreeningComparison } from './screening';
 const prSort = (a: Row, b: Row) => ((a.priority_level || 5) - (b.priority_level || 5))
@@ -391,19 +391,22 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
         { name: 'capacity', label: 'Kapasitas', type: 'number', min: 1 }, { name: 'schedule', label: 'Hari & jam' },
         { name: 'location', label: 'Lokasi' },
         { name: 'status', label: 'Status', type: 'select', options: selOpts({ aktif: 'Aktif', nonaktif: 'Nonaktif' }) }]} />,
-    kelas: <CrudPage title="Kelas" sub="Kelas paket empat pilar & kelas intensif" endpoint="/classes"
-      canCreate canEdit canDelete={can('super_admin')} options={optRombongan}
+    kelas: <CrudPage title="Kelas" sub="Kelas paket empat pilar & kelas intensif — wali kelas/pendamping wajib ditentukan" endpoint="/classes"
+      canCreate canEdit canDelete={can('super_admin')} options={optKelas}
+      autofill={{ source: 'rombongan_id', target: 'mentor' }}
       extra={<div style={{ marginBottom: '1rem' }}>{pillarCards('Kelas ')}{kurikulumKelas}</div>}
       columns={[{ label: 'Nama', name: 'name' },
         { label: 'Jenis', render: c => <Badge cls={c.type === 'intensif' ? 'gold' : ''}>{c.type === 'intensif' ? 'Intensif' : 'Paket'}</Badge> },
         { label: 'Pilar', render: c => PILLARS[c.pillar] || c.focus || '—' },
-        { label: 'Pengampu', name: 'mentor' },
+        { label: 'Wali Kelas/Pendamping', render: c => c.mentor ? c.mentor : <Badge cls="gold">Belum ditentukan</Badge> },
         { label: 'Peserta', render: c => c.members?.length ?? 0 }, { label: 'Jadwal', name: 'schedule' }, { label: 'Lokasi', name: 'location' }]}
-      fields={[{ name: 'name', label: 'Nama kelas', required: true },
+      fields={[{ name: 'mentor', label: 'Wali Kelas / Pendamping (wajib ditentukan)', type: 'datalist', required: true, prominent: true,
+          placeholder: 'Pilih akun Wali Kelas / nama terpakai, atau ketik nama baru' },
+        { name: 'name', label: 'Nama kelas', required: true },
         { name: 'type', label: 'Jenis', type: 'select', options: selOpts({ paket: 'Kelas Paket', intensif: 'Kelas Intensif' }) },
         { name: 'pillar', label: 'Paket pilar', type: 'select', options: selOpts(PILLARS) },
-        { name: 'focus', label: 'Fokus intensif (mis. hipertensi)' }, { name: 'mentor', label: 'Pengampu' },
-        { name: 'rombongan_id', label: 'Rombongan', type: 'select' },
+        { name: 'focus', label: 'Fokus intensif (mis. hipertensi)' },
+        { name: 'rombongan_id', label: 'Rombongan (wali terisi otomatis dari rombongan)', type: 'select' },
         { name: 'capacity', label: 'Kapasitas', type: 'number', min: 1 }, { name: 'schedule', label: 'Hari & jam' },
         { name: 'location', label: 'Lokasi' },
         { name: 'status', label: 'Status', type: 'select', options: selOpts({ aktif: 'Aktif', nonaktif: 'Nonaktif' }) }]} />,
