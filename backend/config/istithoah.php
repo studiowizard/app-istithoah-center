@@ -65,12 +65,6 @@ return [
                 'Akhlak, kesabaran, dan makna haji mabrur',
             ],
         ],
-        // Paket layanan; harga belum ditetapkan tim.
-        'packages' => [
-            ['code' => 'basic', 'name' => 'ISTITHOAH BASIC', 'description' => 'Pengenalan dan edukasi empat pilar bagi calon jamaah pemula.', 'price' => null],
-            ['code' => 'plus', 'name' => 'ISTITHOAH PLUS', 'description' => 'Pembinaan dan pendampingan terpadu empat pilar.', 'price' => null],
-            ['code' => 'premium', 'name' => 'ISTITHOAH PREMIUM / INTEGRATED', 'description' => 'Program personal dan intensif, terutama lansia dan jamaah berkebutuhan khusus.', 'price' => null],
-        ],
     ],
     // Tarif keputusan tim (rupiah). Harga paket kelas belum ditetapkan.
     'tariffs' => [

@@ -46,7 +46,6 @@ class PortalController extends Controller
             'name' => $m->name, 'member_number' => $m->member_number,
             'rombongan' => $m->rombongan?->name, 'card_status' => $m->card_status,
             'card_valid_until' => $m->card_valid_until,
-            'service_package' => $m->service_package,
             'portion_number' => $m->portion_number, 'whatsapp' => $m->whatsapp,
             'photo_path' => $m->photo_path, 'blood_type' => $m->blood_type,
             'birth_date' => $m->birth_date?->format('Y-m-d'), 'age' => $m->age,

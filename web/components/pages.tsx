@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { api, rows, rp, tgl, tglJam, tglLahir, umur, PILLARS, PILLAR_COLORS, CURRICULUM_AGENDA, CURRICULUM_MODULES, SERVICE_PACKAGES, PACKAGE_LABEL, RISK, CARD, TIER, ROLES, selOpts, Row } from '../lib/api';
+import { api, rows, rp, tgl, tglJam, tglLahir, umur, PILLARS, PILLAR_COLORS, CURRICULUM_AGENDA, CURRICULUM_MODULES, RISK, CARD, TIER, ROLES, selOpts, Row } from '../lib/api';
 import { Badge, Head, Stats, Sholat, CrudPage, optMembers, optRombongan, optPartners, mergeOpts } from './ui';
 import { ZakatKeuangan, ZAKAT_TYPES } from './zakat';
 
@@ -24,14 +24,12 @@ export const IcCard = ({ m }: { m: Row }) => (
       : <div className="grid h-20 w-16 place-items-center rounded-xl bg-white/15 text-xs">Foto</div>}</div>
     <div><div className="nm">{m.name}</div>
       <small>{m.rombongan?.name || m.rombongan || 'Belum berombongan'} · Berlaku s.d. {tgl(m.card_valid_until)}</small>
-      <div><small>Paket Layanan</small><div><b>{PACKAGE_LABEL[m.service_package] || 'Belum dipilih'}</b></div></div>
       <small>© Cahaya Cita Foundation.</small></div></div>
 );
 export const IcCardBack = ({ m, waSekretariat = '' }: { m: Row; waSekretariat?: string }) => (
   <div className="ic-card-back"><div><b className="tracking-wide">ISTITHOAH CENTER</b>
     <div className="text-xs font-semibold tracking-widest text-ic-gold">CILACAP · KARTU PESERTA</div>
     <p className="mt-3 text-sm">Empat Pilar Pembinaan: Kesehatan Fisik &amp; Mental · Finansial · Keamanan &amp; Perjalanan · Ruhani &amp; Manasik</p>
-    <p className="text-sm">Paket layanan: <b>{PACKAGE_LABEL[m.service_package] || 'Belum dipilih'}</b></p>
     {(m.whatsapp || m.kontak_pemilik) && <p className="text-sm">Kontak Pemilik: {m.whatsapp || m.kontak_pemilik}</p>}
     {waSekretariat && <p className="text-sm">WA Sekretariat: {waSekretariat}</p>}</div>
     <small className="text-ic-dim">Kartu pembinaan Istithoah Center. Penetapan istitha&apos;ah kesehatan haji merupakan kewenangan pemerintah.<br />© Cahaya Cita Foundation.</small></div>
@@ -49,7 +47,7 @@ export function PembuatIcCard() {
       member_id: m.id, name: m.name || '', member_number: m.member_number || '',
       portion_number: m.portion_number || '', kelompok: m.rombongan?.name || m.old_group || '',
       card_valid_until: m.card_valid_until ? String(m.card_valid_until).slice(0, 4) : '',
-      service_package: m.service_package || '', blood_type: m.blood_type || '',
+      blood_type: m.blood_type || '',
       // Kontak Pemilik = nomor WhatsApp member terpilih, terisi otomatis.
       kontak_pemilik: m.whatsapp || '',
       // WA Sekretariat opsional, tampil di belakang kartu.
@@ -62,7 +60,7 @@ export function PembuatIcCard() {
     try {
       await api(`/members/${f.member_id}`, { method: 'PUT', body: {
         name: f.name, portion_number: f.portion_number, whatsapp: f.kontak_pemilik,
-        service_package: f.service_package || null, blood_type: f.blood_type || null,
+        blood_type: f.blood_type || null,
       } });
       setMsg('Data member tersimpan.');
     } catch (e: any) { setMsg(e.message); }
@@ -84,12 +82,6 @@ export function PembuatIcCard() {
           {field('Nomor Peserta', 'member_number')}{field('Nomor Porsi', 'portion_number')}
           {field('Kelompok/Kelas', 'kelompok')}{field('Berlaku Hingga', 'card_valid_until')}
         </div>
-        <div><label>Paket Layanan</label>
-          <select value={f.service_package || ''} onChange={e => set('service_package', e.target.value)}>
-            <option value="">Belum dipilih</option>
-            {SERVICE_PACKAGES.map(p => <option key={p.code} value={p.code}>{p.name}</option>)}
-          </select>
-          <p className="empty">Terisi dari data member; mengubahnya di sini ikut memperbarui data member.</p></div>
         <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
           <div><label>Golongan Darah</label>
             <select value={f.blood_type || ''} onChange={e => set('blood_type', e.target.value)}>
@@ -109,10 +101,9 @@ export function PembuatIcCard() {
           <div className="nm">{f.name || 'Nama Peserta'}</div>
           <div className="num">{f.member_number || 'IC-2027-0000'}</div></div>
           <div><small>NO. PORSI {f.portion_number || '—'} · KELOMPOK / KELAS {f.kelompok || '—'} · BERLAKU HINGGA {f.card_valid_until || '—'}</small>
-            <div><small>Paket layanan: {PACKAGE_LABEL[f.service_package] || 'Belum dipilih'}</small></div>
             <small>© Cahaya Cita Foundation.</small></div></div>
         <h3>Sisi Belakang</h3>
-        <IcCardBack m={{ service_package: f.service_package, kontak_pemilik: f.kontak_pemilik }} waSekretariat={f.wa_sekretariat} />
+        <IcCardBack m={{ kontak_pemilik: f.kontak_pemilik }} waSekretariat={f.wa_sekretariat} />
       </div>
     </div></div>);
 }
@@ -128,11 +119,6 @@ const kurikulumKelas = (
       {Object.entries(PILLARS).map(([k, v]) => (
         <div key={k} className="card"><h3>Kelas {v}</h3>
           <ol>{CURRICULUM_MODULES[k].map(m => <li key={m}>{m}</li>)}</ol></div>))}
-    </div>
-    <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', marginBottom: '1rem' }}>
-      {SERVICE_PACKAGES.map(p => (
-        <div key={p.code} className="card"><h3>{p.name}</h3><p>{p.description}</p>
-          <p className="empty">Harga belum ditetapkan tim.</p></div>))}
     </div>
   </div>
 );
@@ -228,9 +214,9 @@ export function Dashboard({ me }: { me: Row }) {
 function MemberTools({ me }: { me: Row }) {
   const ekspor = async () => {
     const list = rows(await api('/members'));
-    const head = ['Nomor Peserta','Nama','Tanggal Lahir','Umur','Nomor Porsi','WhatsApp','Kecamatan','KBIHU','Risiko','Estimasi Berangkat','Rombongan','Paket Layanan','Status Kartu','Kelompok Lama','Golongan Darah','Kontak Darurat','Catatan'];
+    const head = ['Nomor Peserta','Nama','Tanggal Lahir','Umur','Nomor Porsi','WhatsApp','Kecamatan','KBIHU','Risiko','Estimasi Berangkat','Rombongan','Status Kartu','Kelompok Lama','Golongan Darah','Kontak Darurat','Catatan'];
     const esc = (v: any) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const csv = [head.join(','), ...list.map(m => [m.member_number,m.name,m.birth_date ? String(m.birth_date).slice(0,10) : '',umur(m.birth_date) ?? '',m.portion_number,m.whatsapp,m.kecamatan,m.kbihu,m.risk_level,m.estimated_departure_year,m.rombongan?.name || '',PACKAGE_LABEL[m.service_package] || '',m.card_status,m.old_group,m.blood_type,m.emergency_contact,m.notes].map(esc).join(','))].join('\n');
+    const csv = [head.join(','), ...list.map(m => [m.member_number,m.name,m.birth_date ? String(m.birth_date).slice(0,10) : '',umur(m.birth_date) ?? '',m.portion_number,m.whatsapp,m.kecamatan,m.kbihu,m.risk_level,m.estimated_departure_year,m.rombongan?.name || '',m.card_status,m.old_group,m.blood_type,m.emergency_contact,m.notes].map(esc).join(','))].join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
     a.download = 'data-member-istithoah-center.csv'; a.click(); URL.revokeObjectURL(a.href);
   };
@@ -282,14 +268,12 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
     member: <CrudPage title="Member" sub="Calon jemaah peserta pembinaan" endpoint="/members"
       canCreate={can('super_admin', 'wali_kelas')} canEdit={can('super_admin', 'wali_kelas')} canDelete={can('super_admin')}
       options={optRombongan} toolbar={<MemberTools me={me} />}
-      filters={[{ name: 'service_package', label: 'Paket Layanan', options: selOpts(PACKAGE_LABEL) }]}
       columns={[
         { label: 'No. Peserta', render: m => <b>{m.member_number}</b> }, { label: 'Nama', name: 'name' },
         { label: 'Tanggal Lahir', render: m => tglLahir(m.birth_date) },
         { label: 'Kecamatan', name: 'kecamatan' },
         { label: 'Rombongan', render: m => m.rombongan?.name || 'Belum berombongan' },
         { label: 'Risiko', render: m => <Badge cls={m.risk_level === 'tinggi' ? 'red' : m.risk_level === 'sedang' ? 'gold' : ''}>{RISK[m.risk_level] || m.risk_level}</Badge> },
-        { label: 'Paket Layanan', render: m => PACKAGE_LABEL[m.service_package] || 'Belum dipilih' },
         { label: 'Kartu', render: m => <Badge cls={m.card_status === 'sudah' ? '' : m.card_status === 'perlu_cetak_ulang' ? 'red' : 'gray'}>{CARD[m.card_status] || m.card_status}</Badge> },
       ]}
       fields={[
@@ -301,7 +285,6 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
         { name: 'risk_level', label: 'Tingkat risiko', type: 'select', options: selOpts(RISK) },
         { name: 'estimated_departure_year', label: 'Estimasi tahun berangkat', type: 'number' },
         { name: 'rombongan_id', label: 'Rombongan', type: 'select' },
-        { name: 'service_package', label: 'Paket Layanan', type: 'select', options: selOpts(PACKAGE_LABEL) },
         { name: 'card_status', label: 'Status kartu', type: 'select', options: selOpts(CARD) },
         { name: 'status', label: 'Status member', type: 'select', options: selOpts({ aktif: 'Aktif', nonaktif: 'Nonaktif' }) },
         { name: 'old_group', label: 'Kelompok Lama' }, { name: 'blood_type', label: 'Golongan Darah' },
@@ -316,7 +299,6 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
           <tr><td>Kecamatan / KBIHU</td><td>{m.kecamatan || '—'} / {m.kbihu || '—'}</td></tr>
           <tr><td>Risiko</td><td>{RISK[m.risk_level] || m.risk_level}</td></tr>
           <tr><td>Estimasi berangkat</td><td>{m.estimated_departure_year || '—'}</td></tr>
-          <tr><td>Paket Layanan</td><td>{PACKAGE_LABEL[m.service_package] || 'Belum dipilih'}</td></tr>
           <tr><td>Status kartu</td><td>{CARD[m.card_status] || m.card_status}</td></tr>
           <tr><td>Kelompok Lama</td><td>{m.old_group || '—'}</td></tr>
           <tr><td>Golongan Darah</td><td>{m.blood_type || '—'}</td></tr>
@@ -337,34 +319,29 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
         <IcCardBack m={m} /></div>)} />,
     rombongan: <CrudPage title="Rombongan" sub="Kelompok belajar dengan wali kelas" endpoint="/rombongan"
       canCreate canEdit canDelete={can('super_admin')}
-      filters={[{ name: 'service_package', label: 'Paket Layanan', options: selOpts(PACKAGE_LABEL) }]}
       columns={[{ label: 'Nama', name: 'name' }, { label: 'Kode', name: 'code' }, { label: 'Wali Kelas', name: 'wali_kelas' },
         { label: 'Kecamatan', name: 'kecamatan' }, { label: 'KBIHU', name: 'kbihu' },
-        { label: 'Paket Layanan', render: r => PACKAGE_LABEL[r.service_package] || 'Belum dipilih' },
         { label: 'Peserta', render: r => `${r.members?.length ?? 0}${r.capacity ? ' / ' + r.capacity : ''}` },
         { label: 'Status', render: r => <Badge>{r.status}</Badge> }]}
       fields={[{ name: 'name', label: 'Nama rombongan', required: true }, { name: 'code', label: 'Kode' },
         { name: 'wali_kelas', label: 'Wali kelas' }, { name: 'kecamatan', label: 'Kecamatan' }, { name: 'kbihu', label: 'KBIHU' },
         { name: 'estimated_departure_year', label: 'Estimasi tahun berangkat', type: 'number' },
-        { name: 'service_package', label: 'Paket Layanan', type: 'select', options: selOpts(PACKAGE_LABEL) },
         { name: 'capacity', label: 'Kapasitas', type: 'number', min: 1 }, { name: 'schedule', label: 'Hari & jam' },
         { name: 'location', label: 'Lokasi' },
         { name: 'status', label: 'Status', type: 'select', options: selOpts({ aktif: 'Aktif', nonaktif: 'Nonaktif' }) }]} />,
     kelas: <CrudPage title="Kelas" sub="Kelas paket empat pilar & kelas intensif" endpoint="/classes"
       canCreate canEdit canDelete={can('super_admin')} options={optRombongan}
-      filters={[{ name: 'service_package', label: 'Paket Layanan', options: selOpts(PACKAGE_LABEL) }]}
       extra={<div style={{ marginBottom: '1rem' }}>{pillarCards('Kelas ')}{kurikulumKelas}</div>}
       columns={[{ label: 'Nama', name: 'name' },
         { label: 'Jenis', render: c => <Badge cls={c.type === 'intensif' ? 'gold' : ''}>{c.type === 'intensif' ? 'Intensif' : 'Paket'}</Badge> },
         { label: 'Pilar', render: c => PILLARS[c.pillar] || c.focus || '—' },
-        { label: 'Paket Layanan', render: c => PACKAGE_LABEL[c.service_package] || 'Belum dipilih' }, { label: 'Pengampu', name: 'mentor' },
+        { label: 'Pengampu', name: 'mentor' },
         { label: 'Peserta', render: c => c.members?.length ?? 0 }, { label: 'Jadwal', name: 'schedule' }, { label: 'Lokasi', name: 'location' }]}
       fields={[{ name: 'name', label: 'Nama kelas', required: true },
         { name: 'type', label: 'Jenis', type: 'select', options: selOpts({ paket: 'Kelas Paket', intensif: 'Kelas Intensif' }) },
         { name: 'pillar', label: 'Paket pilar', type: 'select', options: selOpts(PILLARS) },
         { name: 'focus', label: 'Fokus intensif (mis. hipertensi)' }, { name: 'mentor', label: 'Pengampu' },
         { name: 'rombongan_id', label: 'Rombongan', type: 'select' },
-        { name: 'service_package', label: 'Paket Layanan', type: 'select', options: selOpts(PACKAGE_LABEL) },
         { name: 'capacity', label: 'Kapasitas', type: 'number', min: 1 }, { name: 'schedule', label: 'Hari & jam' },
         { name: 'location', label: 'Lokasi' },
         { name: 'status', label: 'Status', type: 'select', options: selOpts({ aktif: 'Aktif', nonaktif: 'Nonaktif' }) }]} />,
@@ -775,7 +752,6 @@ export function Beranda() {
     {jadwalList(d.data.jadwal_terdekat || [])}
     <div className="card"><h3>Layanan Saya</h3>
       <p>Tanggal lahir: <b>{tglLahir(m.birth_date)}</b></p>
-      <p>Paket Layanan: <b>{PACKAGE_LABEL[m.service_package] || 'Belum dipilih'}</b></p>
       <p className="empty">Antrean dan rujukan Anda tampil di sini setelah petugas mencatatnya.</p></div>
     <TagihanMember embedded /></div>);
 }

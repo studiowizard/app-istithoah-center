@@ -41,22 +41,6 @@ class MemberProfilePartnerScopeTest extends TestCase
             ->assertOk()->assertJsonPath('data.blood_type', 'AB');
     }
 
-    public function test_paket_layanan_member_kelas_rombongan(): void
-    {
-        $admin = $this->user(Role::SuperAdmin);
-        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/members', [
-            'name' => 'Peserta Paket', 'service_package' => 'plus',
-        ])->assertCreated()->assertJsonPath('data.service_package', 'plus');
-        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/members', [
-            'name' => 'Peserta Salah', 'service_package' => 'gold',
-        ])->assertUnprocessable();
-        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/rombongan', [
-            'name' => 'Rombongan Paket', 'service_package' => 'basic',
-        ])->assertCreated()->assertJsonPath('data.service_package', 'basic');
-        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/classes', [
-            'name' => 'Kelas Paket', 'service_package' => 'premium',
-        ])->assertCreated()->assertJsonPath('data.service_package', 'premium');
-    }
 
     public function test_mitra_hanya_melihat_dan_mengubah_antrean_rujukan_miliknya(): void
     {
