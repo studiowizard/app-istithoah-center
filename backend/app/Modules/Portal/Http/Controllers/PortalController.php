@@ -25,6 +25,7 @@ class PortalController extends Controller
                 ->orderBy('starts_at')->limit(5)->get(),
             'tagihan_belum_lunas' => $member->invoices()->where('status', '!=', 'lunas')->count(),
             'screening_terakhir' => $member->screenings()->latest('id')->first(),
+            'screening_cycle' => $member->load('screenings')->screening_cycle,
         ]]);
     }
 

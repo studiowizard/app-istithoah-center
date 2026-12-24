@@ -9,9 +9,11 @@ class Screening extends Model
     protected $table = 'screenings';
     protected $guarded = ['id'];
     protected $fillable = ['member_id', 'filled_by', 'source', 'answers', 'scores', 'overall_score',
-        'category', 'recommendation', 'flags', 'follow_up_status', 'follow_up_notes', 'assessed_at'];
-    protected $casts = ['answers' => 'array', 'scores' => 'array', 'flags' => 'array', 'assessed_at' => 'date'];
-    protected $appends = ['priority'];
+        'category', 'recommendation', 'flags', 'follow_up_status', 'follow_up_notes', 'assessed_at', 'kind', 'next_due_at'];
+    protected $casts = ['answers' => 'array', 'scores' => 'array', 'flags' => 'array', 'assessed_at' => 'date:Y-m-d', 'next_due_at' => 'date:Y-m-d'];
+    protected $appends = ['priority', 'kind_label'];
+    public const KIND_LABELS = ['asesmen_awal' => 'Asesmen Awal', 'skrining_ulang' => 'Skrining Ulang'];
+    public function getKindLabelAttribute(): string { return self::KIND_LABELS[$this->kind] ?? 'Skrining Ulang'; }
 
     public const PILLARS = ['wal_aafiyah', 'bilbarokah', 'fii_amanillah', 'al_mabrur'];
     public const PRIORITY_LABELS = [1 => 'Prioritas 1 — Segera', 2 => 'Prioritas 2 — Tinggi',

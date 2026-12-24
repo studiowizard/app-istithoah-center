@@ -77,6 +77,54 @@ export function PriorityBadge({ level, gentle = false }: { level?: number | null
   return <Badge cls={level === 1 ? 'red' : level === 2 ? 'gold' : level === 3 ? 'gray' : ''}>
     {gentle ? PRIORITY_GENTLE[level] : PRIORITY[level]}</Badge>;
 }
+/* Siklus skrining: pertama = asesmen awal, skrining ulang +6 bulan otomatis. */
+export const CYCLE: Record<string, string> = {
+  belum_asesmen_awal: 'Belum Asesmen Awal', terjadwal: 'Terjadwal',
+  jatuh_tempo: 'Jatuh Tempo ≤30 Hari', terlambat: 'Terlambat Skrining Ulang',
+};
+export function CycleBadge({ cycle }: { cycle?: Row | null }) {
+  if (!cycle) return <Badge cls="gray">Belum Asesmen Awal</Badge>;
+  return <Badge cls={cycle.status === 'terlambat' ? 'red' : cycle.status === 'jatuh_tempo' ? 'gold'
+    : cycle.status === 'terjadwal' ? '' : 'gray'}>{CYCLE[cycle.status] || cycle.label}</Badge>;
+}
+export function ScreeningCycleInfo({ cycle, gentle = false }: { cycle?: Row | null; gentle?: boolean }) {
+  if (!cycle || cycle.status === 'belum_asesmen_awal')
+    return <p>{gentle ? 'Asesmen awal kesiapan belum dilakukan — silakan isi kuesioner pertama Bapak/Ibu.'
+      : 'Belum asesmen awal — skrining pertama menjadi asesmen awal, skrining ulang dijadwalkan 6 bulan kemudian.'}</p>;
+  const sisa = cycle.days_remaining;
+  return (<p>
+    <CycleBadge cycle={cycle} />{' '}
+    Asesmen awal {tgl(cycle.initial_at)} · skrining terakhir ({cycle.latest_kind}) {tgl(cycle.latest_at)} ·{' '}
+    {gentle ? 'skrining ulang berikutnya' : 'skrining ulang dijadwalkan'} <b>{tgl(cycle.next_due_at)}</b>
+    {sisa !== null && sisa !== undefined ? (sisa < 0 ? ` (terlambat ${Math.abs(sisa)} hari)`
+      : sisa === 0 ? ' (hari ini)' : ` (${sisa} hari lagi)`) : ''}
+    {' '}· sudah {cycle.count} kali skrining</p>);
+}
+/* Perbandingan asesmen awal vs skrining ulang terakhir. */
+export function ScreeningComparison({ cycle, gentle = false }: { cycle?: Row | null; gentle?: boolean }) {
+  const c = cycle?.comparison;
+  if (!c) return null;
+  const delta = (d: number | null) => d === null || d === undefined ? '—'
+    : d > 0 ? <span style={{ color: '#075c3a' }}><b>+{d} ↑</b></span>
+    : d < 0 ? <span style={{ color: '#b42318' }}><b>{d} ↓</b></span> : '0 →';
+  return (<div style={{ marginTop: '0.75rem' }}>
+    <h4>Perbandingan Asesmen Awal vs Skrining Ulang Terakhir</h4>
+    <div className="table-wrap"><table>
+      <thead><tr><th>Pilar</th><th>Asesmen Awal<br /><small>{tgl(c.initial_at)}</small></th>
+        <th>Skrining Ulang<br /><small>{tgl(c.latest_at)}</small></th><th>Perubahan</th></tr></thead>
+      <tbody>{Object.keys(PILLARS).map(k => <tr key={k}><td>{PILLARS[k]}</td>
+        <td>{c.per_pillar?.[k]?.initial ?? '—'}</td><td>{c.per_pillar?.[k]?.latest ?? '—'}</td>
+        <td>{delta(c.per_pillar?.[k]?.delta)}</td></tr>)}
+        <tr><td><b>Keseluruhan</b></td><td><b>{c.overall_initial}</b></td>
+          <td><b>{c.overall_latest}</b></td><td>{delta(c.overall_delta)}</td></tr>
+      </tbody></table></div>
+    <p>{gentle ? 'Pendampingan Bapak/Ibu' : 'Skala prioritas pelayanan'}:{' '}
+      <PriorityBadge level={c.priority_initial} gentle={gentle} /> →{' '}
+      <PriorityBadge level={c.priority_latest} gentle={gentle} />{' '}
+      ({c.priority_change === 'membaik' ? 'membaik — kebutuhan pendampingan berkurang'
+        : c.priority_change === 'menurun' ? 'menurun — pendampingan ditingkatkan' : 'tetap'})</p>
+  </div>);
+}
 export const FOLLOW_UP: Record<string, string> = { belum: 'Belum Ditindaklanjuti', dalam_proses: 'Dalam Proses', selesai: 'Selesai' };
 
 export function ScreeningForm({ onSubmit, big = false }: { onSubmit: (answers: number[]) => Promise<void>; big?: boolean }) {
@@ -132,7 +180,8 @@ export function ScreeningResult({ s, gentle = false }: { s: Row; gentle?: boolea
         <td><PriorityBadge level={pr.per_pillar?.[k]?.level} /></td></tr>)}</tbody></table></div>}
     <p>Skor keseluruhan <b>{s.overall_score}</b> · Kategori{' '}
       <Badge cls={s.category === 'siap' ? '' : s.category === 'perlu_pembinaan' ? 'gold' : 'red'}>{CATEGORY[s.category] || s.category}</Badge>
-      {' '}· {tgl(s.assessed_at || s.created_at)} · {s.source === 'member' ? 'Diisi member' : 'Diisi petugas'}</p>
+      {' '}· {s.kind_label || 'Skrining'} {tgl(s.assessed_at || s.created_at)} · {s.source === 'member' ? 'Diisi member' : 'Diisi petugas'}
+      {s.next_due_at ? <> · skrining ulang berikutnya <b>{tgl(s.next_due_at)}</b></> : null}</p>
     {(s.flags || []).includes('segera_kesehatan') &&
       <div className="error-box">Perlu perhatian segera: pilar kesehatan rendah — konsultasi dokter/RS PMC sebelum kegiatan fisik berat.</div>}
     <p><b>Rekomendasi:</b> {s.recommendation || '—'}</p>
@@ -176,6 +225,24 @@ export function KuesionerScreening({ me }: { me: Row }) {
         <option value="">Semua prioritas (terurut Prioritas 1 dulu)</option>
         {Object.entries(PRIORITY).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select></p>
+    <Stats items={['belum_asesmen_awal', 'terjadwal', 'jatuh_tempo', 'terlambat'].map(st =>
+      [members.filter(m => (m.screening_cycle?.status || 'belum_asesmen_awal') === st).length, CYCLE[st]] as [number, string])} />
+    <div className="card"><h3>Siklus Skrining Member</h3>
+      <p className="empty">Skrining pertama adalah asesmen awal; skrining ulang dijadwalkan otomatis 6 bulan setelah skrining terakhir.</p>
+      <div className="table-wrap">{members.length ? (
+        <table><thead><tr><th>Member</th><th>Status Siklus</th><th>Asesmen Awal</th><th>Skrining Terakhir</th><th>Skrining Ulang Berikutnya</th><th>Prioritas</th></tr></thead>
+          <tbody>{[...members].sort((a, b) =>
+            ['terlambat', 'jatuh_tempo', 'belum_asesmen_awal', 'terjadwal'].indexOf(a.screening_cycle?.status || 'belum_asesmen_awal')
+            - ['terlambat', 'jatuh_tempo', 'belum_asesmen_awal', 'terjadwal'].indexOf(b.screening_cycle?.status || 'belum_asesmen_awal')
+            || String(a.screening_cycle?.next_due_at || '9999').localeCompare(String(b.screening_cycle?.next_due_at || '9999')))
+            .map(m => <tr key={m.id}><td>{m.name}<br /><small>{m.member_number}</small></td>
+              <td><CycleBadge cycle={m.screening_cycle} /></td>
+              <td>{m.screening_cycle?.initial_at ? tgl(m.screening_cycle.initial_at) : '—'}</td>
+              <td>{m.screening_cycle?.latest_at ? `${m.screening_cycle.latest_kind} · ${tgl(m.screening_cycle.latest_at)}` : '—'}</td>
+              <td>{m.screening_cycle?.next_due_at ? <>{tgl(m.screening_cycle.next_due_at)}<br /><small>{m.screening_cycle.days_remaining < 0
+                ? `terlambat ${Math.abs(m.screening_cycle.days_remaining)} hari` : `${m.screening_cycle.days_remaining} hari lagi`}</small></> : '—'}</td>
+              <td><PriorityBadge level={m.priority_level || null} /></td></tr>)}</tbody></table>
+      ) : <p className="empty">Belum ada member.</p>}</div></div>
     <div className="card" style={{ marginTop: '1rem' }}><h3>Isi Kuesioner untuk Member</h3>
       <p style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
         <select value={memberId} onChange={e => setMemberId(e.target.value)} style={{ minWidth: 260 }}>
@@ -209,6 +276,8 @@ export function KuesionerScreening({ me }: { me: Row }) {
     {detail && <div className="modal-back" onClick={e => e.target === e.currentTarget && setDetail(null)}>
       <div className="modal"><h3>Hasil Screening — {detail.member?.name || ''}</h3>
         <ScreeningResult s={detail} />
+        <ScreeningCycleInfo cycle={members.find(m => m.id === detail.member_id)?.screening_cycle} />
+        <ScreeningComparison cycle={members.find(m => m.id === detail.member_id)?.screening_cycle} />
         <p>Tindak lanjut: <b>{FOLLOW_UP[detail.follow_up_status] || detail.follow_up_status}</b>
           {detail.follow_up_notes ? ' · ' + detail.follow_up_notes : ''}</p>
         <div className="modal-actions"><button className="btn" onClick={() => window.print()}>Cetak</button>
@@ -220,13 +289,17 @@ export function KuesionerScreening({ me }: { me: Row }) {
 export function KesiapanMember() {
   const [list, setList] = useState<Row[] | null>(null); const [filling, setFilling] = useState(false);
   const [err, setErr] = useState(''); const [done, setDone] = useState<Row | null>(null);
-  const load = () => api('/portal/kesiapan').then(d => setList(rows(d))).catch(e => setErr(e.message));
+  const [cycle, setCycle] = useState<Row | null>(null);
+  const load = () => api('/portal/kesiapan').then(d => { setList(rows(d)); setCycle(d.cycle || null); }).catch(e => setErr(e.message));
   useEffect(() => { load(); }, []);
   return (<div><Head title="Kesiapan Saya" sub="Kuesioner screening awal 4 pilar — pemetaan pembinaan, bukan penetapan istitha'ah resmi" />
     {err && <div className="error-box">{err}</div>}
+    <div className="card"><h3>Jadwal Skrining Saya</h3>
+      <ScreeningCycleInfo cycle={cycle} gentle />
+      <ScreeningComparison cycle={cycle} gentle /></div>
     {done && <div className="card"><h3>Hasil Screening Terakhir</h3><ScreeningResult s={done} gentle /></div>}
     {!filling && <p><button className="btn primary" style={{ minHeight: 48, fontSize: '1rem' }}
-      onClick={() => setFilling(true)}>{list?.length ? 'Isi Ulang Kuesioner' : 'Mulai Isi Kuesioner'}</button></p>}
+      onClick={() => setFilling(true)}>{list?.length ? 'Isi Skrining Ulang' : 'Mulai Asesmen Awal'}</button></p>}
     {filling && <ScreeningForm big onSubmit={async answers => {
       const d = await api('/portal/kesiapan', { method: 'POST', body: { answers } });
       setDone(d.data); setFilling(false); load();

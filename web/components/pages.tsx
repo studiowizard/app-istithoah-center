@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { api, rows, rp, tgl, tglJam, tglLahir, umur, PILLARS, PILLAR_COLORS, CURRICULUM_AGENDA, CURRICULUM_MODULES, RISK, CARD, TIER, ROLES, selOpts, Row } from '../lib/api';
 import { Badge, Head, Stats, Sholat, CrudPage, optMembers, optRombongan, optPartners, mergeOpts } from './ui';
 import { ZakatKeuangan, ZAKAT_TYPES } from './zakat';
-import { ScreeningResult, PriorityBadge, PRIORITY } from './screening';
+import { ScreeningResult, PriorityBadge, PRIORITY, CycleBadge, ScreeningCycleInfo, ScreeningComparison } from './screening';
 const prSort = (a: Row, b: Row) => ((a.priority_level || 5) - (b.priority_level || 5))
   || ((a.service_priority?.lowest_score ?? 999) - (b.service_priority?.lowest_score ?? 999));
 
@@ -238,9 +238,9 @@ export function Dashboard({ me }: { me: Row }) {
 function MemberTools({ me }: { me: Row }) {
   const ekspor = async () => {
     const list = rows(await api('/members'));
-    const head = ['Nomor Peserta','Nama','Tanggal Lahir','Umur','Nomor Porsi','WhatsApp','Kecamatan','KBIHU','Risiko','Estimasi Berangkat','Rombongan','Status Kartu','Prioritas Pelayanan','Skor Pilar Terendah','Prioritas WAL','Prioritas BIL','Prioritas FII','Prioritas ALM','Kelompok Lama','Golongan Darah','Kontak Darurat','Catatan'];
+    const head = ['Nomor Peserta','Nama','Tanggal Lahir','Umur','Nomor Porsi','WhatsApp','Kecamatan','KBIHU','Risiko','Estimasi Berangkat','Rombongan','Status Kartu','Prioritas Pelayanan','Skor Pilar Terendah','Prioritas WAL','Prioritas BIL','Prioritas FII','Prioritas ALM','Status Siklus Skrining','Asesmen Awal','Skrining Ulang Berikutnya','Kelompok Lama','Golongan Darah','Kontak Darurat','Catatan'];
     const esc = (v: any) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const csv = [head.join(','), ...list.map(m => [m.member_number,m.name,m.birth_date ? String(m.birth_date).slice(0,10) : '',umur(m.birth_date) ?? '',m.portion_number,m.whatsapp,m.kecamatan,m.kbihu,m.risk_level,m.estimated_departure_year,m.rombongan?.name || '',m.card_status,PRIORITY[m.priority_level] || 'Belum Screening',m.service_priority?.lowest_score ?? '',...Object.keys(PILLARS).map(k => PRIORITY[m.service_priority?.per_pillar?.[k]?.level] || ''),m.old_group,m.blood_type,m.emergency_contact,m.notes].map(esc).join(','))].join('\n');
+    const csv = [head.join(','), ...list.map(m => [m.member_number,m.name,m.birth_date ? String(m.birth_date).slice(0,10) : '',umur(m.birth_date) ?? '',m.portion_number,m.whatsapp,m.kecamatan,m.kbihu,m.risk_level,m.estimated_departure_year,m.rombongan?.name || '',m.card_status,PRIORITY[m.priority_level] || 'Belum Screening',m.service_priority?.lowest_score ?? '',...Object.keys(PILLARS).map(k => PRIORITY[m.service_priority?.per_pillar?.[k]?.level] || ''),m.screening_cycle?.label || 'Belum Asesmen Awal',m.screening_cycle?.initial_at || '',m.screening_cycle?.next_due_at || '',m.old_group,m.blood_type,m.emergency_contact,m.notes].map(esc).join(','))].join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
     a.download = 'data-member-istithoah-center.csv'; a.click(); URL.revokeObjectURL(a.href);
   };
@@ -314,6 +314,8 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
         { label: 'Kecamatan', name: 'kecamatan' },
         { label: 'Rombongan', render: m => m.rombongan?.name || 'Belum berombongan' },
         { label: 'Prioritas Pelayanan', render: m => <PriorityBadge level={m.priority_level || null} /> },
+        { label: 'Siklus Skrining', render: m => <><CycleBadge cycle={m.screening_cycle} />
+          {m.screening_cycle?.next_due_at ? <><br /><small>ulang {tgl(m.screening_cycle.next_due_at)}</small></> : null}</> },
         { label: 'Risiko', render: m => <Badge cls={m.risk_level === 'tinggi' ? 'red' : m.risk_level === 'sedang' ? 'gold' : ''}>{RISK[m.risk_level] || m.risk_level}</Badge> },
         { label: 'Kartu', render: m => <Badge cls={m.card_status === 'sudah' ? '' : m.card_status === 'perlu_cetak_ulang' ? 'red' : 'gray'}>{CARD[m.card_status] || m.card_status}</Badge> },
       ]}
@@ -339,6 +341,8 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
           <tr><td>WhatsApp</td><td>{m.whatsapp || '—'}</td></tr>
           <tr><td>Kecamatan / KBIHU</td><td>{m.kecamatan || '—'} / {m.kbihu || '—'}</td></tr>
           <tr><td>Prioritas pelayanan</td><td><PriorityBadge level={m.priority_level || null} /></td></tr>
+          <tr><td>Siklus skrining</td><td><CycleBadge cycle={m.screening_cycle} />
+            {m.screening_cycle?.next_due_at ? <> · skrining ulang {tgl(m.screening_cycle.next_due_at)}</> : null}</td></tr>
           <tr><td>Risiko</td><td>{RISK[m.risk_level] || m.risk_level}</td></tr>
           <tr><td>Estimasi berangkat</td><td>{m.estimated_departure_year || '—'}</td></tr>
           <tr><td>Status kartu</td><td>{CARD[m.card_status] || m.card_status}</td></tr>
@@ -369,7 +373,10 @@ export function crudPages(me: Row): Record<string, React.ReactNode> {
                 <td><PriorityBadge level={m.service_priority.per_pillar?.[k]?.level} /></td></tr>)}
             </tbody></table>
             <p className="empty">Dasar urutan pelayanan dan pendampingan; bukan penetapan istitha'ah resmi.</p>
-          </> : <p className="empty">Belum ada hasil kuesioner skrining — prioritas ditentukan setelah skrining awal.</p>}
+          </> : <p className="empty">Belum ada hasil kuesioner skrining — prioritas ditentukan setelah asesmen awal.</p>}
+          <h4>Siklus Skrining</h4>
+          <ScreeningCycleInfo cycle={m.screening_cycle} />
+          <ScreeningComparison cycle={m.screening_cycle} />
         </div>
         {can('super_admin','wali_kelas') && <MemberTagihan memberId={m.id} />}</div>)} />,
     rombongan: <CrudPage title="Rombongan" sub="Kelompok belajar dengan wali kelas" endpoint="/rombongan"
@@ -612,9 +619,32 @@ export function Pengingat() {
   useEffect(() => { Promise.all([api('/sessions'), api('/members')])
     .then(([s, m]) => { setSessions(rows(s)); setMembers(rows(m)); }).catch(e => setErr(e.message)); }, []);
   const upcoming = sessions.filter(s => new Date(s.starts_at) >= new Date()).slice(0, 5);
+  const cycleOrder = ['terlambat', 'jatuh_tempo', 'belum_asesmen_awal'];
+  const skriningDue = members.filter(m => cycleOrder.includes(m.screening_cycle?.status || 'belum_asesmen_awal'))
+    .sort((a, b) => cycleOrder.indexOf(a.screening_cycle?.status || 'belum_asesmen_awal')
+      - cycleOrder.indexOf(b.screening_cycle?.status || 'belum_asesmen_awal')
+      || String(a.screening_cycle?.next_due_at || '').localeCompare(String(b.screening_cycle?.next_due_at || '')));
+  const waSkrining = (m: Row) => {
+    const c = m.screening_cycle || {};
+    const isi = c.status === 'belum_asesmen_awal' || !c.status
+      ? 'mohon berkenan mengisi kuesioner asesmen awal kesiapan 4 pilar Istithoah Center'
+      : `skrining ulang kesiapan 4 pilar Bapak/Ibu ${c.status === 'terlambat' ? 'sudah melewati jadwal' : 'akan jatuh tempo'} pada ${tgl(c.next_due_at)} (6 bulan sejak skrining terakhir); mohon berkenan mengisi kuesioner skrining ulang`;
+    return `Assalamu'alaikum ${m.name}, ${isi}. Hasilnya menjadi dasar pendampingan kami, bukan penetapan istitha'ah resmi. Terima kasih. Salam Tangan Melesat.`;
+  };
   const wa = (num: string, text: string) => `https://wa.me/${String(num).replace(/\D/g, '').replace(/^0/, '62')}?text=${encodeURIComponent(text)}`;
   return (<div><Head title="Pengingat WhatsApp" sub="Kirim pengingat lewat wa.me; OTP & notifikasi otomatis memakai Starsender" />
     {err && <div className="error-box">{err}</div>}
+    <div className="card"><h3>Pengingat Skrining — Asesmen Awal & Skrining Ulang 6 Bulan</h3>
+      {skriningDue.length ? skriningDue.map(m => (
+        <p key={m.id}>{m.name} <CycleBadge cycle={m.screening_cycle} />
+          {m.screening_cycle?.next_due_at ? <> · jadwal ulang {tgl(m.screening_cycle.next_due_at)}
+            {m.screening_cycle.days_remaining < 0 ? ` (terlambat ${Math.abs(m.screening_cycle.days_remaining)} hari)`
+              : ` (${m.screening_cycle.days_remaining} hari lagi)`}</> : null}{' '}
+          {m.whatsapp ? <a className="btn small" target="_blank" rel="noopener"
+            href={wa(m.whatsapp, waSkrining(m))}>Kirim WA</a>
+            : <small>belum ada nomor WhatsApp</small>}</p>))
+        : <p className="empty">Tidak ada member yang belum asesmen awal, jatuh tempo ≤30 hari, atau terlambat skrining ulang.</p>}
+    </div>
     <div className="card">{upcoming.length ? upcoming.map(s => (
       <div key={s.id}><h3>{s.title} · {tglJam(s.starts_at)}</h3>
         {members.filter(m => m.whatsapp).slice(0, 20).map(m => (
@@ -808,9 +838,12 @@ export function Beranda() {
     {jadwalList(d.data.jadwal_terdekat || [])}
     <div className="card"><h3>Layanan Saya</h3>
       <p>Tanggal lahir: <b>{tglLahir(m.birth_date)}</b></p>
+      <h4>Jadwal Skrining Saya</h4>
+      <ScreeningCycleInfo cycle={d.data.screening_cycle} gentle />
+      <ScreeningComparison cycle={d.data.screening_cycle} gentle />
       {d.data.screening_terakhir
         ? <div><h4>Screening Kesiapan Terakhir</h4><ScreeningResult s={d.data.screening_terakhir} gentle /></div>
-        : <p className="empty">Kuesioner screening kesiapan belum diisi — buka menu Kesiapan.</p>}
+        : <p className="empty">Asesmen awal kesiapan belum diisi — buka menu Kesiapan.</p>}
       <p className="empty">Antrean dan rujukan Anda tampil di sini setelah petugas mencatatnya.</p></div>
     <TagihanMember embedded /></div>);
 }

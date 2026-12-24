@@ -13,7 +13,7 @@ class MemberController extends CrudController
 {
     protected string $model = Member::class;
     protected array $rules = ['name'=>'required|string|max:255','member_number'=>'nullable|string|unique:members,member_number','portion_number'=>'nullable|string','whatsapp'=>'nullable|string','email'=>'nullable|email','kecamatan'=>'nullable|string','kbihu'=>'nullable|string','risk_level'=>'nullable|in:rendah,sedang,tinggi,belum_dinilai','estimated_departure_year'=>'nullable|integer','rombongan_id'=>'nullable|exists:rombongan,id','card_status'=>'nullable|in:belum,sudah,perlu_cetak_ulang','status'=>'nullable|string','old_group'=>'nullable|string|max:255','blood_type'=>'nullable|string|max:10','emergency_contact'=>'nullable|string|max:255','notes'=>'nullable|string','birth_date'=>'nullable|date|before_or_equal:today'];
-    protected array $with = ['rombongan', 'latestScreening'];
+    protected array $with = ['rombongan', 'latestScreening', 'screenings'];
 
     /** Tarif resmi pendaftaran member + cetak kartu (Pengaturan — Tarif, bawaan Rp25.000). */
     public static function registrationCardFee(): int

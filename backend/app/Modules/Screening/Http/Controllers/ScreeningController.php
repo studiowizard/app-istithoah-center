@@ -59,8 +59,9 @@ class ScreeningController extends Controller
     /** Portal Member: riwayat screening dirinya. */
     public function portalIndex(Request $request): JsonResponse
     {
-        $member = $this->ownMember($request);
-        return response()->json(['data' => $member->screenings()->latest('id')->get()]);
+        $member = $this->ownMember($request)->load('screenings');
+        return response()->json(['data' => $member->screenings()->latest('id')->get(),
+            'cycle' => $member->screening_cycle]);
     }
 
     /** Portal Member: mengisi kuesioner sendiri. */
@@ -105,6 +106,8 @@ class ScreeningController extends Controller
                 .($scores['wal_aafiyah'] < 55 ? '; konsultasi dokter/RS PMC sebelum kegiatan fisik berat' : '').'.'
             : 'Pertahankan kesiapan keempat pilar; lanjutkan simulasi terpadu dan evaluasi akhir.';
 
+        $assessed = $assessedAt ? \Illuminate\Support\Carbon::parse($assessedAt) : now();
+        $isFirst = ! Screening::where('member_id', $memberId)->exists();
         return Screening::create([
             'member_id' => $memberId,
             'filled_by' => $request->user()->id,
@@ -116,7 +119,11 @@ class ScreeningController extends Controller
             'recommendation' => $recommendation,
             'flags' => $flags,
             'follow_up_status' => 'belum',
-            'assessed_at' => $assessedAt ?: now()->toDateString(),
+            'assessed_at' => $assessed->toDateString(),
+            // Skrining pertama = asesmen awal; berikutnya skrining ulang.
+            'kind' => $isFirst ? 'asesmen_awal' : 'skrining_ulang',
+            // Skrining ulang berikutnya otomatis +6 bulan.
+            'next_due_at' => $assessed->copy()->addMonths(6)->toDateString(),
         ]);
     }
 }
